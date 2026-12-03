@@ -827,7 +827,7 @@ if memory_provider == "hindsight" and profile not in os.environ.get("HERMES_MEMO
         # 8/8 facts, 0 junk): Hindsight extracts in the background after each
         # ai-assistant turn with the bank's strict custom extraction prompt
         # (retain_extraction_mode custom, set on the bank "hermes" through the
-        # Hindsight API, see README). Other profiles (digests) do
+        # Hindsight API, see README). Other profiles do
         # not auto-retain; they save only through hindsight_retain.
         "auto_retain": profile == "ai-assistant",
         "retain_async": True,
@@ -1133,9 +1133,8 @@ export SPECIALISTS CLI_PROFILES
 # kanban (added inside configure_profile, not listed below) except ai-assistant,
 # which gets no kanban toolset either; default also gets cronjob,
 # delegation and web_search. A profile that needs web_search lists it. default is the main orchestrator: every MCP toolset
-# except nextcloud_assistant. The nightly digests
-# run in n8n; the cron toolsets below name the tools of a profile's own cron
-# jobs, plus kanban and web_search.
+# except nextcloud_assistant. The cron toolsets below name the tools of a
+# profile's own cron jobs, plus kanban and web_search.
 # Gateway MCP registration (tools/mcp_tool.py discover_mcp_tools at gateway
 # startup, once) reads only default's mcp_servers, and the tool registry is
 # process-wide. A server that only a specialist lists is never connected, so
@@ -1679,11 +1678,8 @@ How you work:
 EOF
 
 # ---------------------------------------------------------------------------
-# Cron jobs are not managed here. The nightly digests (ai-news, hf-models,
-# llamacpp-vulkan, llamacpp-rocm, selfhosted,
-# morning-digest, calories-report) run as deterministic n8n workflows
-# ("Hermes digest – *", n8n/workflows/hermes-digest-*.json). Jobs that the
-# profiles schedule with the cronjob tool survive restarts.
+# Cron jobs are not managed here. Jobs that the profiles schedule with the
+# cronjob tool survive restarts.
 # ---------------------------------------------------------------------------
 
 stop_s6_profile_gateways

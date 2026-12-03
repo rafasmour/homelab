@@ -159,15 +159,6 @@ wger/static/
 !n8n/scripts/
 !n8n/scripts/package.json
 !n8n/scripts/package-lock.json
-!n8n/scripts/hermes-digests-setup.sh
-!n8n/workflows/
-!n8n/workflows/hermes-digest-ai-news.json
-!n8n/workflows/hermes-digest-hf-models.json
-!n8n/workflows/hermes-digest-llamacpp-vulkan.json
-!n8n/workflows/hermes-digest-llamacpp-rocm.json
-!n8n/workflows/hermes-digest-selfhosted.json
-!n8n/workflows/hermes-digest-morning-digest.json
-!n8n/workflows/hermes-digest-calories-report.json
 !wger/config/
 !wger/config/nginx.conf
 !wger/powersync/

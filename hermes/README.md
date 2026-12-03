@@ -1,6 +1,6 @@
 # Hermes
 
-Docker Compose deployment for the [Hermes Agent](https://github.com/NousResearch/hermes-agent) OpenAI-compatible API, and its specialist profiles. The former nightly cron jobs now run as n8n workflows (see [Scheduled digests](#scheduled-digests-moved-to-n8n)).
+Docker Compose deployment for the [Hermes Agent](https://github.com/NousResearch/hermes-agent) OpenAI-compatible API, and its specialist profiles.
 
 - API: `https://hermes.<DOMAIN>/v1` (port 8642 inside the container), one route per profile under `/p/<profile>/v1`; the full API server (for the Hermes-Relay app) at `https://hermes-api.<DOMAIN>`
 - Hermes Desktop (browser webapp): `https://hermes.<DOMAIN>` (the hostname root, port 9120 in the same `hermes` container), see [Hermes Desktop](#hermes-desktop-webapp)
