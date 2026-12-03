@@ -128,7 +128,7 @@ GROUP_NAMES=()
 declare -A GFMT GMEM
 G() { GROUP_NAMES+=("$1"); GFMT[$1]=$2; GMEM[$1]=$3; }
 
-G llama-api-key        hex:32 "llama-cpp:LLAMA_API_KEY hermes:LLAMA_API_KEY hindsight:LLAMA_API_KEY speech:LLAMA_API_KEY"
+G llama-api-key        hex:32 "llama-cpp:LLAMA_API_KEY hermes:LLAMA_API_KEY hindsight:LLAMA_API_KEY"
 G hermes-api-key       hex:32 "hermes:API_SERVER_KEY"
 G web-search-mcp       hex:32 "web-search:WEB_SEARCH_MCP_TOKEN hermes:WEB_SEARCH_MCP_TOKEN"
 G wger-mcp             hex:32 "wger:MCP_STATIC_TOKEN hermes:MCP_STATIC_TOKEN"
@@ -215,7 +215,9 @@ ENV_LINE_RE='^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$'
 shopt -s nullglob
 ALL=()
 for f in "$ROOT"/*/.env.example "$ROOT"/*/*/.env.example; do
-  d=${f%/.env.example}; ALL+=("${d#"$ROOT"/}")
+  d=${f%/.env.example}; d=${d#"$ROOT"/}
+  case "$d" in archive|archive/*) continue ;; esac  # archived stacks are not services
+  ALL+=("$d")
 done
 shopt -u nullglob
 [ ${#ALL[@]} -gt 0 ] || { say "No .env.example files found under $ROOT."; exit 1; }

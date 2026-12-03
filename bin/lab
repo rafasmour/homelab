@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 # lab - one command for the homelab chores that otherwise need `docker exec`.
 #
-#   lab warmer [status]              speech warmer: state, pause file, WARM_ENABLED, last log lines
-#   lab warmer pause|resume          pause/resume until the next speech-gateway restart
-#   lab warmer disable|enable        switch it off/on for good (speech/.env WARM_ENABLED, recreates speech-gateway)
-#
 #   lab llm [status]                 router presets: loaded/unloaded (scripts/llama-router.sh)
 #   lab llm loaded|presets|vram|reload|load MODEL|unload MODEL
 #   lab llm production [status|switch MODEL] [--dry-run]   (scripts/production-model.sh)
@@ -22,7 +18,7 @@
 #   lab db dump hindsight|immich|n8n|wger|nextcloud [FILE]   dump to FILE (default ./<name>-<date>.sql; never overwrites)
 #   lab wger sync-ingredients        start the ingredient bulk sync (background)
 #
-#   lab logs CONTAINER [docker logs options]   e.g. lab logs speech-gateway --since 10m
+#   lab logs CONTAINER [docker logs options]   e.g. lab logs hermes --since 10m
 #   lab sh CONTAINER [USER]          interactive shell in a container (escape hatch)
 #
 # Read-only commands just run; commands that change something say what they do
@@ -32,56 +28,16 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 SCRIPTS="$ROOT/scripts"
-WARM_PAUSE_FILE="${WARM_PAUSE_FILE:-/tmp/warmer.pause}"
 
 die() { echo "lab: $*" >&2; exit 1; }
-usage() { sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 need_running() {  # CONTAINER
   [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ] || die "container $1 is not running"
 }
 tty_flags() { if [ -t 0 ] && [ -t 1 ]; then echo "-it"; else echo "-i"; fi; }
 
-# ---------------------------------------------------------------- warmer
+# ---------------------------------------------------------------- helpers
 env_get() { [ -f "$1" ] && sed -n "s/^$2=//p" "$1" | tail -1 || true; }
-env_set() {  # FILE KEY VALUE (backup first; only this key changes)
-  local f="$1" k="$2" v="$3" stamp
-  [ -f "$f" ] || die "$f is missing"
-  stamp="$(date +%Y%m%d-%H%M%S)"
-  cp -p "$f" "$f.bak-$stamp"
-  if grep -q "^$k=" "$f"; then sed -i "s|^$k=.*|$k=$v|" "$f"; else printf '%s=%s\n' "$k" "$v" >>"$f"; fi
-  echo "${f#"$ROOT"/}: $k=$v (backup ${f#"$ROOT"/}.bak-$stamp)"
-}
-
-warmer() {
-  local cmd="${1:-status}"
-  case "$cmd" in
-    status)
-      need_running speech-gateway
-      local enabled pause
-      enabled="$(docker exec speech-gateway sh -c 'echo "${WARM_ENABLED:-true}"')"
-      pause="$(docker exec speech-gateway sh -c "[ -e '$WARM_PAUSE_FILE' ] && { printf 'present since %s: ' \"\$(date -r '$WARM_PAUSE_FILE' '+%F %T' 2>/dev/null)\"; head -c 200 '$WARM_PAUSE_FILE'; [ -s '$WARM_PAUSE_FILE' ] || printf 'set by hand'; } || echo none")"
-      echo "WARM_ENABLED (container): $enabled"
-      echo "WARM_ENABLED (speech/.env): $(env_get "$ROOT/speech/.env" WARM_ENABLED || true)"
-      echo "pause file $WARM_PAUSE_FILE: $pause"
-      echo "last warmer log lines:"
-      docker logs --since 24h speech-gateway 2>&1 | grep 'warmer:' | tail -5 | sed 's/^/  /' || true
-      ;;
-    pause)
-      need_running speech-gateway
-      docker exec speech-gateway touch "$WARM_PAUSE_FILE"
-      echo "warmer paused (until 'lab warmer resume' or a speech-gateway restart)" ;;
-    resume)
-      need_running speech-gateway
-      docker exec speech-gateway rm -f "$WARM_PAUSE_FILE"
-      echo "warmer resumed (it acts within ~15 s)" ;;
-    disable|enable)
-      local v=false; [ "$cmd" = enable ] && v=true
-      env_set "$ROOT/speech/.env" WARM_ENABLED "$v"
-      (cd "$ROOT/speech" && docker compose up -d --no-deps speech-gateway 2>&1 | grep -E 'Recreat|Start|Running|Error' || true)
-      echo "warmer ${cmd}d" ;;
-    *) die "warmer: unknown command $cmd (status|pause|resume|disable|enable)" ;;
-  esac
-}
 
 # ---------------------------------------------------------------- llm
 llm() {
@@ -171,7 +127,6 @@ wger() {
 group="$1"; shift
 case "$group" in
   -h|--help|help) usage ;;
-  warmer) warmer "$@" ;;
   llm|llama|router) llm "$@" ;;
   hermes) hermes "$@" ;;
   n8n) n8n "$@" ;;

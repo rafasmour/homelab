@@ -1,5 +1,7 @@
 # Speech
 
+> **Archived 2026-12-03.** Not running; its containers and the `speech` network are removed, models and data are kept here (ignored by Git). The speech-gateway warmer is gone and `lab warmer` was removed. To restore: move this folder back to `speech/`, put the `speech/` entries back in `.gitignore`, re-add the external `speech` network to `openwebui/docker-compose.yml`, set `HERMES_SPEECH_URL=http://speech-gateway:8000/v1` for Hermes, and start the stack.
+
 GPU speech-to-text and text-to-speech for Hermes and Open WebUI, plus a voice tester. The CPU Parakeet container (`wyoming-parakeet`) was removed on 2026-11-13 (unused since Parakeet Ultra in `audiocpp-tts` became the default); the modes below that use the `parakeet` engine no longer work without it. Home Assistant and its Assist pipeline were retired on 2026-11-03, with the old CPU text-to-speech engines and the Whisper and Qwen3-ASR servers; text-to-speech now runs on [audio.cpp](https://github.com/0xShug0/audio.cpp) with Vulkan on the RX 7900 XT.
 
 | Container | Network | Role |

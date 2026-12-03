@@ -107,7 +107,7 @@ Both send `WEB_SEARCH_MCP_TOKEN` as a bearer token.
 
 ## Speech (voice input and read-aloud)
 
-Open WebUI joins the internal `speech` network of the [speech](../speech/README.md) stack, so start that stack first. Set the speech-to-text engine to `OpenAI` with base URL `http://speech-gateway:8000/v1` and model `auto` (Parakeet, Greek Parakeet for Greek) under **Admin Panel > Settings > Audio**. For read-aloud, set Text-to-Speech to `OpenAI` with the same base URL and model `supertonic` (English and Greek) or `omnivoice`. See [speech/README.md](../speech/README.md#open-webui).
+Not available: the speech stack is archived in [`archive/speech`](../archive/speech/README.md) and Open WebUI no longer joins its `speech` network. The audio settings stored under **Admin Panel > Settings > Audio** may still name `http://speech-gateway:8000/v1`; switch them back to the defaults or leave voice unused. To restore, move the stack back to `speech/`, start it, and re-add the external `speech` network here.
 
 ## Persistent configuration
 

@@ -9,15 +9,15 @@
 # * ~/.cache/huggingface (the `hf` CLI cache of this user).
 # * Every Hugging Face hub cache under the repository: a folder holding
 #   CACHEDIR.TAG (hub/), plus the xet/ chunk cache next to it. Examples:
-#   speech/*/hub. Services download again on
+#   <stack>/*/hub (archive/ included). Services download again on
 #   their next use (services without internet need a manual download).
 # * The `.cache/huggingface` metadata that `hf download --local-dir` leaves
-#   inside model folders (llama-cpp/models/*/*, speech/parakeet*, ...). The
+#   inside model folders (llama-cpp/models/*/*, ...). The
 #   model files next to it are kept.
 # * With --docker: the Docker build cache (`docker builder prune -af`). Images
 #   and containers are not touched; the next image build is slower.
 #
-# Never deleted: model files themselves (*.gguf, ONNX folders, speech and
+# Never deleted: model files themselves (*.gguf, ONNX folders and
 # llama.cpp model folders), databases, uploads and other service data.
 #
 # Files written by root inside containers are removed through a throwaway

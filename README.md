@@ -27,7 +27,6 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [Pi-hole](pi-hole/README.md) | Network-wide DNS filtering | `pihole.${DOMAIN}` | Management |
 | [Prometheus](prometheus/README.md) | Metrics collection and querying | `prometheus.${DOMAIN}` | Monitoring |
 | [SearXNG](searxng/README.md) | Privacy-respecting metasearch | `searxng.${DOMAIN}` | Search |
-| [Speech](speech/README.md) | CPU speech-to-text (Parakeet, Greek Parakeet, automatic English/Greek) and GPU text-to-speech (audio.cpp: Supertonic, OmniVoice, Kokoro, Phonon) through an OpenAI-compatible gateway, plus a voice tester | `speech.${DOMAIN}` | AI |
 | [Uptime Kuma](uptime-kuma/README.md) | Uptime monitoring with AutoKuma discovery | `uptime-kuma.${DOMAIN}` | Monitoring |
 | [Vaultwarden](vaultwarden/README.md) | Bitwarden-compatible password management | `vaultwarden.${DOMAIN}` | Security |
 | [wger](wger/README.md) | Workout and nutrition tracking | `wger.${DOMAIN}` | Food |
@@ -106,9 +105,8 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   talks to the llama.cpp router through `docker exec llama-server curl` with
   the container's own key.
 - `scripts/production-model.sh [status|switch MODEL] [--dry-run]` moves the
-  production model (router preset flags, the model variables in the hermes,
-  hindsight and speech `.env` files) and recreates the affected
-  containers.
+  production model (router preset flags, the model variables in the hermes and
+  hindsight `.env` files) and recreates the affected containers.
 - `scripts/install-cli.sh [--uninstall] [--dry-run]` symlinks every `bin/*`
   command (`lab`, `sandbox`) and agent-sandbox's own commands
   (`agent-sandbox`, `pi-sandbox`, `hermes-sandbox`, from `AGENT_SANDBOX_DIR`,
@@ -119,9 +117,6 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   before running the installer.
 - `bin/lab` is one command for the chores that otherwise need `docker exec`
   (`lab --help` lists them all):
-  - `lab warmer [status|pause|resume|disable|enable]`: the speech warmer;
-    `disable`/`enable` set `WARM_ENABLED` in `speech/.env` (backup first) and
-    recreate `speech-gateway`.
   - `lab llm [status|loaded|presets|vram|reload|load M|unload M|production ...]`:
     `scripts/llama-router.sh` and `scripts/production-model.sh`.
   - `lab hermes profiles|doctor|pair` and `lab hermes PROFILE ARGS...`
@@ -148,6 +143,13 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   containers and stopped containers.
 - `scripts/stack.sh check|up|rebuild STACK [SERVICE ...]` validates a stack's
   Compose file, rebuilds a local image and recreates single services.
+
+## Archived stacks
+
+`archive/speech/` holds the speech stack (STT/TTS gateway plus audio.cpp). It is
+not running and has its own `README.md`. To restore it, move it back to
+`speech/`, re-add its allowlist in `.gitignore` and the `speech` network in
+`openwebui/docker-compose.yml`.
 
 ## Observability startup order
 

@@ -50,7 +50,6 @@
 !pi-hole/
 !prometheus/
 !searxng/
-!speech/
 !uptime-kuma/
 !vaultwarden/
 !web-search/
@@ -72,15 +71,6 @@ affine/storage/
 grafana/data/
 hermes/data/
 homepage/config/
-speech/lid/
-speech/recordings/
-speech/parakeet/
-speech/parakeet-greek/
-speech/phonon/
-speech/piper/
-speech/qwen3-asr/
-speech/supertonic/
-speech/whisper/
 immich/library/
 immich/model-cache/
 immich/postgres/
@@ -165,21 +155,6 @@ wger/static/
 !wger/powersync/
 !wger/powersync/powersync.yaml
 !wger/powersync/sync_rules.yaml
-!speech/gateway/
-!speech/gateway/Dockerfile
-!speech/gateway/server.py
-!speech/gateway/lid.py
-!speech/gateway/tester.html
-!speech/audiocpp/
-!speech/audiocpp/Dockerfile
-!speech/audiocpp/server.json
-!speech/audiocpp/discover.py
-!speech/audiocpp/supertonic-spec.json
-!speech/audiocpp/voices-supertonic/
-!speech/audiocpp/voices-supertonic/voice_styles/
-!speech/audiocpp/voices-supertonic/voice_styles/jarvis-st-4.json
-!speech/tools/
-!speech/tools/fix_convinteger.py
 
 
 # Existing tracked `.gitkeep` files remain tracked automatically. Their runtime
@@ -195,3 +170,25 @@ wger/static/
 # Shared databases stack data
 databases/postgres/
 databases/mariadb/
+
+# Archived stacks: kept in Git, not running. Data folders stay ignored.
+!archive/
+!archive/speech/
+!archive/speech/docker-compose.yml
+!archive/speech/.env.example
+!archive/speech/README.md
+!archive/speech/gateway/
+!archive/speech/gateway/Dockerfile
+!archive/speech/gateway/server.py
+!archive/speech/gateway/lid.py
+!archive/speech/gateway/tester.html
+!archive/speech/audiocpp/
+!archive/speech/audiocpp/Dockerfile
+!archive/speech/audiocpp/server.json
+!archive/speech/audiocpp/discover.py
+!archive/speech/audiocpp/supertonic-spec.json
+!archive/speech/audiocpp/voices-supertonic/
+!archive/speech/audiocpp/voices-supertonic/voice_styles/
+!archive/speech/audiocpp/voices-supertonic/voice_styles/jarvis-st-4.json
+!archive/speech/tools/
+!archive/speech/tools/fix_convinteger.py
