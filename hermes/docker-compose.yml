@@ -54,15 +54,16 @@ services:
       # Speech-to-text and text-to-speech of every profile (start.sh): the
       # speech stack's gateway on webgateway. STT "auto" switches between
       # Parakeet and Greek Parakeet; TTS engines/voices come from audio.cpp.
-      # Empty HERMES_SPEECH_URL keeps Hermes' own speech settings.
-      HERMES_SPEECH_URL: "${HERMES_SPEECH_URL:-http://speech-gateway:8000/v1}"
+      # Empty HERMES_SPEECH_URL keeps Hermes' own speech settings; empty by
+      # default while the speech stack is archived (archive/speech).
+      HERMES_SPEECH_URL: "${HERMES_SPEECH_URL:-}"
       HERMES_STT_MODEL: "${HERMES_STT_MODEL:-auto}"
       HERMES_TTS_MODEL: "${HERMES_TTS_MODEL:-assistant}"
       HERMES_TTS_VOICE: "${HERMES_TTS_VOICE:-assistant}"
       # Hermes-Relay streaming voice output (start.sh patches the relay's
       # openai_tts renderer): the gateway streams Jarvis sentence by sentence.
       # The gateway has no authentication, the key is a placeholder.
-      HERMES_RELAY_OPENAI_TTS_URL: "${HERMES_SPEECH_URL:-http://speech-gateway:8000/v1}"
+      HERMES_RELAY_OPENAI_TTS_URL: "${HERMES_SPEECH_URL:-}"
       HERMES_RELAY_OPENAI_TTS_KEY: speech-gateway
       # write_file/patch path allowlist.
       # cache/audio: where text_to_speech writes its clips (outside every other

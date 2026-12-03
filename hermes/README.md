@@ -1,6 +1,6 @@
 # Hermes
 
-Docker Compose deployment for the [Hermes Agent](https://github.com/NousResearch/hermes-agent) OpenAI-compatible API, and its specialist profiles. The former nightly cron jobs now run as n8n workflows (see [Scheduled digests](#scheduled-digests-moved-to-n8n)).
+Docker Compose deployment for the [Hermes Agent](https://github.com/NousResearch/hermes-agent) OpenAI-compatible API, and its specialist profiles.
 
 - API: `https://hermes.<DOMAIN>/v1` (port 8642 inside the container), one route per profile under `/p/<profile>/v1`; the full API server (for the Hermes-Relay app) at `https://hermes-api.<DOMAIN>`
 - Hermes Desktop (browser webapp): `https://hermes.<DOMAIN>` (the hostname root, port 9120 in the same `hermes` container), see [Hermes Desktop](#hermes-desktop-webapp)
@@ -121,7 +121,8 @@ The app pairs once with the Hermes dashboard (see [Pairing the app](#pairing-the
 
 1. Pair the app as described below if it is not yet paired. The profile list comes from the server, so `ai-assistant` appears after `docker compose up -d --force-recreate api`.
 2. Chat: select the profile `ai-assistant` in the app's profile selector (the relay passes `profile` with every chat message); new chats then run as that profile.
-3. Voice: select the same profile for voice mode (the relay's voice routes take a `profile` too and read that profile's STT and TTS config: `auto` and `assistant`/Jarvis through speech-gateway, so English and Greek switch by themselves).
+3. Voice: unavailable while the speech stack is archived (see `archive/speech/README.md`); the voice setup below only applies after it is restored.
+   (Former setup, kept for restore:) Voice: select the same profile for voice mode (the relay's voice routes take a `profile` too and read that profile's STT and TTS config: `auto` and `assistant`/Jarvis through speech-gateway, so English and Greek switch by themselves).
    Streaming voice output: `start.sh` writes a `voice_output` section into the ai-assistant profile (provider `openai_tts`, model/voice `assistant`, codec `pcm`, 24 kHz) and patches the relay's `voice_lab/providers/openai_tts.py` (idempotent, warns and continues if upstream drifted) to read its endpoint from `HERMES_RELAY_OPENAI_TTS_URL` and key from `HERMES_RELAY_OPENAI_TTS_KEY` (compose: speech-gateway, placeholder key; never api.openai.com). The relay's `/voice/output/session` then streams the speech gateway's sentence-by-sentence PCM (Jarvis) to the phone, so speech starts after the first sentence (about 1.6 s) instead of after the whole reply (about 3 s plus). If the app instead uses the legacy `/voice/synthesize` path it still works, just slower.
 4. Wake word: enable it after choosing the profile; it starts the voice mode, which uses the selected profile.
 5. Not verified here (no phone): the exact menu names, and that the wake word follows the selected profile. The relay sends the app's chat to the gateway's own API server (`RELAY_WEBAPI_URL`, port 8642), so those turns are API-server calls like any other.
@@ -152,14 +153,12 @@ Every profile except the excluded ones uses the self-hosted [Hindsight](../hinds
 
 Trade-off: other profiles now share slot 2, so two concurrent non-ai-assistant requests queue (Kanban runs at most 2 workers, so a second worker waits for the first request, not for a whole task) and a profile switch on slot 2 re-evaluates its prompt (default ~39k tokens, ~30 s) instead of finding a slot with a similar prefix. Slot 1 is used only by Hindsight, whose calls are serial (`MAX_CONCURRENT=1`). `HERMES_SLOT_OTHERS=-1` removes the pinning of all other profiles (they then fall back to similarity selection and can evict slot 0 again). Not pinned: Open WebUI talking to llama-server directly and the n8n digest workflows (see llama-cpp/README.md); they use LCP selection and can still take slot 0 if it is the closest match or the least recently used.
 
-**Recovery after restarts (measured 2026-11-03, Ornith DFlash).** All containers are `restart: unless-stopped`; the `hindsight` network is created by the hindsight stack, so start hindsight (and speech, llama-cpp) before hermes after a cold boot; Hermes itself needs no ordering against speech/llama-cpp because both warmers retry.
+**Recovery after restarts (measured 2026-11-03, Ornith DFlash).** All containers are `restart: unless-stopped`; the `hindsight` network is created by the hindsight stack, so start hindsight (and llama-cpp) before hermes after a cold boot; Hermes itself needs no ordering against llama-cpp.
 
 | Event | What reloads | Time |
 | --- | --- | --- |
 | `hermes` recreated | nothing to load; the first ai-assistant request evaluates its prompt cold | none |
-| `audiocpp-tts` restarted | speech-gateway warmer (15 s loop) loads Jarvis | about 25 s |
-| `llama-server` restarted | router loads Ornith (`load-on-startup`) in about 7 s; Jarvis stays loaded | model 7 s |
-| another llama model used (e.g. paperless) | warmer parks audio.cpp on Phonon; when that model sleeps (default `sleep-idle-seconds` 300) or unloads, the warmer reloads Ornith within 15 s, then Jarvis | model about 5 min after the other model's last request; this path was reasoned from the warmer code, not triggered |
+| `llama-server` restarted | router loads Ornith (`load-on-startup`) in about 7 s | model 7 s |
 
 **Compaction.** `start.sh` sets `compression.enabled: true` and `compression.threshold` from `HERMES_COMPRESSION_THRESHOLD` (default 0.8) in every profile. The threshold is a fraction of `model.context_length` (65536, one slot) compared with the whole request (system prompt, tools, messages): 0.8 is ~52k tokens, leaving ~13k for the reply and tool output. Hermes' 0.5 default (32,768) is below the default profile's first call; Hermes itself floors models under 512k context at 0.75. `target_ratio` (0.2) and `protect_last_n` (20) are unchanged.
 

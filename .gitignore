@@ -40,7 +40,6 @@
 !llama-cpp/
 !loki/
 !maps/
-!mealie/
 !n8n/
 !nextcloud/
 !nextcloud/php/
@@ -51,12 +50,6 @@
 !pi-hole/
 !prometheus/
 !searxng/
-!speech/
-!n8n-drift-runner/
-!n8n-drift-runner/Dockerfile
-!n8n-drift-runner/.dockerignore
-!n8n-drift-runner/server.py
-!n8n-drift-runner/README.md
 !uptime-kuma/
 !vaultwarden/
 !web-search/
@@ -78,15 +71,6 @@ affine/storage/
 grafana/data/
 hermes/data/
 homepage/config/
-speech/lid/
-speech/recordings/
-speech/parakeet/
-speech/parakeet-greek/
-speech/phonon/
-speech/piper/
-speech/qwen3-asr/
-speech/supertonic/
-speech/whisper/
 immich/library/
 immich/model-cache/
 immich/postgres/
@@ -94,7 +78,6 @@ immich/valkey/
 invidious/postgres/
 loki/data/
 maps/data/
-mealie/data/
 n8n/data/
 n8n/postgres/
 nextcloud/database/
@@ -121,7 +104,6 @@ wger/static/
 # Additional tracked configuration and initialization files.
 !prometheus/prometheus.yml
 !loki/loki-config.yml
-!grafana/docker-compose.n8n-drift.yml
 !grafana/provisioning/
 !grafana/provisioning/datasources/
 !grafana/provisioning/datasources/observability.yml
@@ -129,9 +111,8 @@ wger/static/
 !grafana/provisioning/dashboards/provider.yml
 !grafana/provisioning/dashboards/container-health.json
 !grafana/provisioning/alerting/
-!grafana/provisioning/alerting/n8n-drift-contact-point.yml
+!grafana/provisioning/alerting/notifications.yml
 !grafana/provisioning/alerting/homelab-rules.yml
-!grafana/provisioning/alerting/n8n-drift-rules.yml
 !open-telemetry/otel-collector-config.yml
 !homepage/config/
 !homepage/config/docker.yaml
@@ -169,37 +150,11 @@ wger/static/
 !n8n/scripts/
 !n8n/scripts/package.json
 !n8n/scripts/package-lock.json
-!n8n/scripts/hermes-digests-setup.sh
-!n8n/scripts/check-workflow-drift.sh
-!n8n/docker-compose.n8n-drift.yml
-!n8n/workflows/
-!n8n/workflows/hermes-digest-ai-news.json
-!n8n/workflows/hermes-digest-hf-models.json
-!n8n/workflows/hermes-digest-llamacpp-vulkan.json
-!n8n/workflows/hermes-digest-llamacpp-rocm.json
-!n8n/workflows/hermes-digest-selfhosted.json
-!n8n/workflows/hermes-digest-morning-digest.json
-!n8n/workflows/hermes-digest-calories-report.json
 !wger/config/
 !wger/config/nginx.conf
 !wger/powersync/
 !wger/powersync/powersync.yaml
 !wger/powersync/sync_rules.yaml
-!speech/gateway/
-!speech/gateway/Dockerfile
-!speech/gateway/server.py
-!speech/gateway/lid.py
-!speech/gateway/tester.html
-!speech/audiocpp/
-!speech/audiocpp/Dockerfile
-!speech/audiocpp/server.json
-!speech/audiocpp/discover.py
-!speech/audiocpp/supertonic-spec.json
-!speech/audiocpp/voices-supertonic/
-!speech/audiocpp/voices-supertonic/voice_styles/
-!speech/audiocpp/voices-supertonic/voice_styles/jarvis-st-4.json
-!speech/tools/
-!speech/tools/fix_convinteger.py
 
 
 # Existing tracked `.gitkeep` files remain tracked automatically. Their runtime
@@ -215,3 +170,25 @@ wger/static/
 # Shared databases stack data
 databases/postgres/
 databases/mariadb/
+
+# Archived stacks: kept in Git, not running. Data folders stay ignored.
+!archive/
+!archive/speech/
+!archive/speech/docker-compose.yml
+!archive/speech/.env.example
+!archive/speech/README.md
+!archive/speech/gateway/
+!archive/speech/gateway/Dockerfile
+!archive/speech/gateway/server.py
+!archive/speech/gateway/lid.py
+!archive/speech/gateway/tester.html
+!archive/speech/audiocpp/
+!archive/speech/audiocpp/Dockerfile
+!archive/speech/audiocpp/server.json
+!archive/speech/audiocpp/discover.py
+!archive/speech/audiocpp/supertonic-spec.json
+!archive/speech/audiocpp/voices-supertonic/
+!archive/speech/audiocpp/voices-supertonic/voice_styles/
+!archive/speech/audiocpp/voices-supertonic/voice_styles/jarvis-st-4.json
+!archive/speech/tools/
+!archive/speech/tools/fix_convinteger.py

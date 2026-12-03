@@ -97,7 +97,6 @@ C MODELS_UI_USERNAME    user "" ""
 C MODELS_UI_PASSWORD    pass b64:24 ""
 C UPTIME_KUMA_USERNAME  user "" ""
 C UPTIME_KUMA_PASSWORD  pass b64:32 ""    # >= 6 characters, letters and numbers
-C ADMIN_EMAIL           user "" ""        # mealie
 C HERMES_DASHBOARD_USERNAME user "" ""    # hermes: Hermes web dashboard login (Hermes-Relay app)
 C HERMES_DASHBOARD_PASSWORD pass b64:24 "" # hermes: dashboard password
 C NEXTCLOUD_MCP_USERNAME user "" ""       # dedicated Nextcloud account for the MCP
@@ -105,12 +104,13 @@ C WEBPASSWORD           passhash "" ""    # pi-hole stores sha256(sha256(passwor
 
 # Values only an application UI or an external party can provide.
 C N8N_API_KEY           token "" "n8n: Settings > n8n API > Create an API key (full access, for the n8n-mcp container)"
-C N8N_DRIFT_API_KEY     token "" "n8n: Settings > n8n API > new API key with ONLY workflow:list and workflow:read scopes"
+C NEXTCLOUD_TALK_APP_PASSWORD token "" "grafana: app password of the Nextcloud user grafana: docker exec -u www-data nextcloud php occ user:auth-tokens:add grafana"
 C NEXTCLOUD_MCP_APP_PASSWORD token "" "Nextcloud, signed in as the MCP user: Settings > Security > Devices & sessions > Create new app password"
 C UPTIME_KUMA_API_KEY   token "" "Uptime Kuma: Settings > Security > API Keys"
 C WGER_API_KEY          token "" "wger: Settings > API key of the owner account"
 C ADMIN_TOKEN           token "" "Vaultwarden Argon2 hash: docker run --rm -it vaultwarden/server:latest /vaultwarden hash"
 C HF_TOKEN              tokenopt "" "Hugging Face: Settings > Access Tokens (read scope), only for gated repositories"
+C NEXTCLOUD_TALK_ROOM_TOKEN value "" "grafana: token of the Nextcloud Talk room Grafana (last part of its URL)"
 C TRUSTED_PROXIES       value "" "webgateway subnet: docker network inspect webgateway --format '{{(index .IPAM.Config 0).Subnet}}'"
 C JWT_PUBLIC_KEY        manual "" "wger: docker compose exec web ./manage.py generate-jwt-keys (paste both lines)"
 C JWT_PRIVATE_KEY       manual "" "wger: docker compose exec web ./manage.py generate-jwt-keys (paste both lines)"
@@ -128,12 +128,11 @@ GROUP_NAMES=()
 declare -A GFMT GMEM
 G() { GROUP_NAMES+=("$1"); GFMT[$1]=$2; GMEM[$1]=$3; }
 
-G llama-api-key        hex:32 "llama-cpp:LLAMA_API_KEY hermes:LLAMA_API_KEY hindsight:LLAMA_API_KEY speech:LLAMA_API_KEY"
+G llama-api-key        hex:32 "llama-cpp:LLAMA_API_KEY hermes:LLAMA_API_KEY hindsight:LLAMA_API_KEY"
 G hermes-api-key       hex:32 "hermes:API_SERVER_KEY"
 G web-search-mcp       hex:32 "web-search:WEB_SEARCH_MCP_TOKEN hermes:WEB_SEARCH_MCP_TOKEN"
 G wger-mcp             hex:32 "wger:MCP_STATIC_TOKEN hermes:MCP_STATIC_TOKEN"
 G n8n-mcp              hex:32 "n8n:N8N_MCP_AUTH_TOKEN hermes:N8N_MCP_AUTH_TOKEN8N_MCP_TOKEN"
-G n8n-drift-webhook    hex:32 "grafana:N8N_DRIFT_WEBHOOK_SECRET n8n-drift-runner:N8N_DRIFT_WEBHOOK_SECRET"
 
 declare -A KEY_GROUP   # "service/KEY" -> group
 for g in "${GROUP_NAMES[@]}"; do
@@ -216,7 +215,9 @@ ENV_LINE_RE='^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$'
 shopt -s nullglob
 ALL=()
 for f in "$ROOT"/*/.env.example "$ROOT"/*/*/.env.example; do
-  d=${f%/.env.example}; ALL+=("${d#"$ROOT"/}")
+  d=${f%/.env.example}; d=${d#"$ROOT"/}
+  case "$d" in archive|archive/*) continue ;; esac  # archived stacks are not services
+  ALL+=("$d")
 done
 shopt -u nullglob
 [ ${#ALL[@]} -gt 0 ] || { say "No .env.example files found under $ROOT."; exit 1; }

@@ -8,6 +8,11 @@ File sync and collaboration at `https://nextcloud.${DOMAIN}`.
 
 Copy `.env.example` to `.env`, replace both database passwords, ensure `webgateway` exists, and run `docker compose --env-file .env up -d`. Create the administrator in the first-run browser wizard. The private MariaDB and Redis services must be healthy before Nextcloud starts; the cron service handles background jobs.
 
+## Accounts
+
+- `pi.hole`: the administrator and only person account; also used by the MCP service below.
+- `grafana`: posts Grafana alerts into the Talk room **Grafana** with an app password (see `../grafana/README.md`, "Nextcloud Talk notifications"). Do not use it for anything else.
+
 ## Hermes MCP integration
 
 The `mcp` service runs the official [Nextcloud MCP Server](https://github.com/cbcoutinho/nextcloud-mcp-server) in single-user mode. It is reachable only by containers attached to the `hermes-mcp` network and has no host port or Traefik route.

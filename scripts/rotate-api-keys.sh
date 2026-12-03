@@ -127,11 +127,6 @@ for stack in $changed; do
   [[ -f $root/$stack/docker-compose.yml ]] || continue
   commands+=("docker compose --env-file $stack/.env -f $stack/docker-compose.yml up -d")
 done
-# n8n keeps LLAMA_API_KEY in its own credential store.
-case " $changed " in
-  *" llama-cpp "*)
-    commands+=("n8n/scripts/hermes-digests-setup.sh --credentials-only") ;;
-esac
 
 printf 'Rotated keys in: %s\n' "$changed"
 

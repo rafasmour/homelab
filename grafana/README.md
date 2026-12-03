@@ -12,9 +12,9 @@ The provisioned **Homelab / Container Health** dashboard shows every Uptime Kuma
 
 ## Alerting
 
-Alerts are provisioned from `provisioning/alerting/`. **No notification channel is provisioned:** the Nextcloud Talk contact point was removed together with the Talk bridge, so alerts are evaluated and shown in the Grafana UI but notify nobody. The root notification policy uses Grafana's built-in `grafana-default-email` contact point (no address set). Add a contact point of your choice in `provisioning/alerting/` and point the root policy at it to be notified.
+Alerts are provisioned from `provisioning/alerting/`. Notifications go to the Nextcloud Talk room **Grafana**: Grafana's `Nextcloud Talk` webhook contact point posts each notification through the Talk chat API (`/ocs/v2.php/apps/spreed/api/v1/chat/<room token>`) as the Nextcloud user `grafana`, authenticated with an app password, with the header `OCS-APIRequest: true`. The message is Markdown from the `talk` template: firing alerts with severity and summary, resolved alerts, and a link to the Grafana alert list.
 
-- `n8n-drift-contact-point.yml`: the `n8n drift runner` webhook contact point (Bearer `N8N_DRIFT_WEBHOOK_SECRET`) and the notification policy: rules labelled `n8n_drift_run="true"` go only there, everything else goes to the root receiver. The previously provisioned `Nextcloud Talk` and `Self-heal` contact points stay in Grafana's database until you delete them in the UI or API; nothing routes to them any more.
+- `notifications.yml`: the `talk` template, the `Nextcloud Talk` contact point and the notification policy (every alert goes to Talk). It also deletes the rules of the removed n8n drift check from Grafana's database. Old unprovisioned contact points (`Self-heal`, `grafana-default-email`, `n8n drift runner`) remain in the database without any route; delete them in the UI if you like.
 - `homelab-rules.yml`: 28 Grafana-managed rules in the **Homelab alerts** folder.
 
 | Group | Rules |
@@ -28,7 +28,22 @@ Alerts are provisioned from `provisioning/alerting/`. **No notification channel 
 
 Not covered: EDAC memory errors and RAID (no such devices), and host network links (node-exporter runs in its own network namespace, so its `eth0` is the container's).
 
-Rules and the contact point are file-provisioned, so they are read-only in the UI; edit the YAML and restart Grafana.
+Rules, contact points and the template are file-provisioned, so they are read-only in the UI; edit the YAML and restart Grafana.
+
+### Nextcloud Talk notifications
+
+One-time setup (done on 2026-12-03). The account exists only to post alerts:
+
+```bash
+# 1. User (random login password; only the app password is used).
+OC_PASS=$(openssl rand -base64 33) docker exec -e OC_PASS -u www-data nextcloud php occ user:add --password-from-env --display-name=Grafana grafana
+# 2. App password: put the printed 72-character value in .env as NEXTCLOUD_TALK_APP_PASSWORD.
+docker exec -u www-data nextcloud php occ user:auth-tokens:add grafana
+# 3. Room with the owner and the grafana user; its token (last part of the room URL) is NEXTCLOUD_TALK_ROOM_TOKEN.
+docker exec -u www-data nextcloud php occ talk:room:create --user pi.hole --user grafana --owner pi.hole --description "Grafana alert notifications" Grafana
+```
+
+Then recreate Grafana (`scripts/stack.sh up grafana`). Grafana's internal alertmanager picks up a changed policy within about a minute of starting.
 
 ## Backup and important notes
 

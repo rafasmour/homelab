@@ -20,16 +20,13 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [llama.cpp](llama-cpp/README.md) | ROCm model router with an OpenAI-compatible API, plus a Hugging Face GGUF download UI | `ai.${DOMAIN}`, `models.${DOMAIN}` | AI |
 | [Loki](loki/README.md) | Log aggregation | `loki.${DOMAIN}` | Monitoring |
 | [Maps](maps/README.md) | Greece-only Valhalla routing and lean Pelias search, no web page (backend for Cardinal / Murena Maps search and directions) | `maps.${DOMAIN}` | Home |
-| [Mealie](mealie/README.md) | Recipe and meal planning | `mealie.${DOMAIN}` | Food |
-| [n8n](n8n/README.md) | Workflow automation; runs the scheduled Hermes digest workflows | `n8n.${DOMAIN}` | Automation |
-| [n8n drift runner](n8n-drift-runner/README.md) | Webhook runner that Grafana triggers to check n8n workflows against git (no cron, no Docker socket) | Private only (internal `n8n-drift` network) | Not listed |
+| [n8n](n8n/README.md) | Workflow automation | `n8n.${DOMAIN}` | Automation |
 | [Nextcloud](nextcloud/README.md) | File sync and collaboration | `nextcloud.${DOMAIN}` | Cloud |
 | [Node Exporter](node-exporter/README.md) | Host metrics for Prometheus | Private only | Not listed |
 | [OpenTelemetry Collector](open-telemetry/README.md) | Docker log collection and OTLP ingestion | Private only | Not listed |
 | [Pi-hole](pi-hole/README.md) | Network-wide DNS filtering | `pihole.${DOMAIN}` | Management |
 | [Prometheus](prometheus/README.md) | Metrics collection and querying | `prometheus.${DOMAIN}` | Monitoring |
 | [SearXNG](searxng/README.md) | Privacy-respecting metasearch | `searxng.${DOMAIN}` | Search |
-| [Speech](speech/README.md) | CPU speech-to-text (Parakeet, Greek Parakeet, automatic English/Greek) and GPU text-to-speech (audio.cpp: Supertonic, OmniVoice, Kokoro, Phonon) through an OpenAI-compatible gateway, plus a voice tester | `speech.${DOMAIN}` | AI |
 | [Uptime Kuma](uptime-kuma/README.md) | Uptime monitoring with AutoKuma discovery | `uptime-kuma.${DOMAIN}` | Monitoring |
 | [Vaultwarden](vaultwarden/README.md) | Bitwarden-compatible password management | `vaultwarden.${DOMAIN}` | Security |
 | [wger](wger/README.md) | Workout and nutrition tracking | `wger.${DOMAIN}` | Food |
@@ -108,9 +105,8 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   talks to the llama.cpp router through `docker exec llama-server curl` with
   the container's own key.
 - `scripts/production-model.sh [status|switch MODEL] [--dry-run]` moves the
-  production model (router preset flags, the model variables in the hermes,
-  hindsight and speech `.env` files) and recreates the affected
-  containers.
+  production model (router preset flags, the model variables in the hermes and
+  hindsight `.env` files) and recreates the affected containers.
 - `scripts/install-cli.sh [--uninstall] [--dry-run]` symlinks every `bin/*`
   command (`lab`, `sandbox`) and agent-sandbox's own commands
   (`agent-sandbox`, `pi-sandbox`, `hermes-sandbox`, from `AGENT_SANDBOX_DIR`,
@@ -121,14 +117,11 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   before running the installer.
 - `bin/lab` is one command for the chores that otherwise need `docker exec`
   (`lab --help` lists them all):
-  - `lab warmer [status|pause|resume|disable|enable]`: the speech warmer;
-    `disable`/`enable` set `WARM_ENABLED` in `speech/.env` (backup first) and
-    recreate `speech-gateway`.
   - `lab llm [status|loaded|presets|vram|reload|load M|unload M|production ...]`:
     `scripts/llama-router.sh` and `scripts/production-model.sh`.
   - `lab hermes profiles|doctor|pair` and `lab hermes PROFILE ARGS...`
     (`hermes -p PROFILE ...` as user hermes).
-  - `lab n8n digests|drift|run ID|password`, `lab nextcloud occ ARGS...`,
+  - `lab n8n run ID|password`, `lab nextcloud occ ARGS...`,
     `lab db dump hindsight|immich|n8n|wger|nextcloud [FILE]` (mode 600, never overwrites),
     `lab wger sync-ingredients`, `lab logs C [opts]`,
     `lab sh C [USER]`.
@@ -150,6 +143,13 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   containers and stopped containers.
 - `scripts/stack.sh check|up|rebuild STACK [SERVICE ...]` validates a stack's
   Compose file, rebuilds a local image and recreates single services.
+
+## Archived stacks
+
+`archive/speech/` holds the speech stack (STT/TTS gateway plus audio.cpp). It is
+not running and has its own `README.md`. To restore it, move it back to
+`speech/`, re-add its allowlist in `.gitignore` and the `speech` network in
+`openwebui/docker-compose.yml`.
 
 ## Observability startup order
 

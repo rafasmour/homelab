@@ -1,0 +1,74 @@
+apiVersion: 1
+
+# Notifications.
+#
+# - Root policy -> "Nextcloud Talk": a webhook that posts each notification as
+#   the Nextcloud user "grafana" (app password NEXTCLOUD_TALK_APP_PASSWORD) into
+#   the Talk room "Grafana" (token NEXTCLOUD_TALK_ROOM_TOKEN) through the Talk
+#   chat API. The message text comes from the "talk" template below.
+#
+# Values come from grafana/.env through the container environment.
+
+templates:
+  # "talk.message" is Markdown for Talk; "talk.payload" wraps it as the chat
+  # API's {"message": ...} body.
+  - orgId: 1
+    name: talk
+    template: |
+      {{ define "talk.message" -}}
+      {{ if gt (len .Alerts.Firing) 0 -}}
+      🚨 **{{ len .Alerts.Firing }} homelab alert{{ if gt (len .Alerts.Firing) 1 }}s{{ end }} firing**
+      {{ range .Alerts.Firing }}
+      {{ if eq .Labels.severity "critical" }}🔴{{ else }}🟠{{ end }} **{{ .Labels.alertname }}** ({{ .Labels.severity }})
+      {{ .Annotations.summary }}
+      {{ end }}{{ end -}}
+      {{ if gt (len .Alerts.Resolved) 0 }}
+      ✅ **Resolved**
+      {{ range .Alerts.Resolved }}- {{ .Labels.alertname }}: {{ .Annotations.summary }}
+      {{ end }}{{ end }}
+      [Open Grafana alerts]({{ reReplaceAll "/$" "" .ExternalURL }}/alerting/list)
+      {{- end }}
+
+      {{ define "talk.payload" -}}
+      {{ coll.Dict "message" (tmpl.Exec "talk.message" .) | data.ToJSON }}
+      {{- end }}
+
+# A second template briefly defined the same names; remove it.
+deleteTemplates:
+  - orgId: 1
+    name: nextcloud-talk
+
+# The n8n drift check was removed on 2026-12-03; these delete its rules from
+# Grafana's database (no-ops once they are gone).
+deleteRules:
+  - orgId: 1
+    uid: n8n-workflow-drift
+  - orgId: 1
+    uid: n8n-drift-check-not-running
+
+contactPoints:
+  # Nextcloud Talk room "Grafana", posted to as the Nextcloud user "grafana".
+  # OCS-APIRequest is required by the Nextcloud OCS API (412 without it).
+  - orgId: 1
+    name: Nextcloud Talk
+    receivers:
+      - uid: nextcloud-talk
+        type: webhook
+        settings:
+          url: $NEXTCLOUD_TALK_URL
+          httpMethod: POST
+          username: $NEXTCLOUD_TALK_USER
+          password: $NEXTCLOUD_TALK_APP_PASSWORD
+          headers:
+            OCS-APIRequest: "true"
+            Accept: application/json
+          payload:
+            template: '{{ template "talk.payload" . }}'
+
+policies:
+  - orgId: 1
+    receiver: Nextcloud Talk
+    group_by: ["grafana_folder", "alertname"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h

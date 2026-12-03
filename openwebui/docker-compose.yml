@@ -128,8 +128,6 @@ services:
     networks:
       - webgateway
       - hermes-mcp
-      # Speech engines through http://speech-gateway:8000/v1 (speech stack).
-      - speech
 
 networks:
   webgateway:
@@ -138,7 +136,3 @@ networks:
   hermes-mcp:
     external: true
     name: hermes-mcp
-  # Created by the speech stack; start it first.
-  speech:
-    external: true
-    name: speech
