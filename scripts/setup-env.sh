@@ -104,11 +104,13 @@ C WEBPASSWORD           passhash "" ""    # pi-hole stores sha256(sha256(passwor
 
 # Values only an application UI or an external party can provide.
 C N8N_API_KEY           token "" "n8n: Settings > n8n API > Create an API key (full access, for the n8n-mcp container)"
+C NEXTCLOUD_TALK_APP_PASSWORD token "" "grafana: app password of the Nextcloud user grafana: docker exec -u www-data nextcloud php occ user:auth-tokens:add grafana"
 C NEXTCLOUD_MCP_APP_PASSWORD token "" "Nextcloud, signed in as the MCP user: Settings > Security > Devices & sessions > Create new app password"
 C UPTIME_KUMA_API_KEY   token "" "Uptime Kuma: Settings > Security > API Keys"
 C WGER_API_KEY          token "" "wger: Settings > API key of the owner account"
 C ADMIN_TOKEN           token "" "Vaultwarden Argon2 hash: docker run --rm -it vaultwarden/server:latest /vaultwarden hash"
 C HF_TOKEN              tokenopt "" "Hugging Face: Settings > Access Tokens (read scope), only for gated repositories"
+C NEXTCLOUD_TALK_ROOM_TOKEN value "" "grafana: token of the Nextcloud Talk room Grafana (last part of its URL)"
 C TRUSTED_PROXIES       value "" "webgateway subnet: docker network inspect webgateway --format '{{(index .IPAM.Config 0).Subnet}}'"
 C JWT_PUBLIC_KEY        manual "" "wger: docker compose exec web ./manage.py generate-jwt-keys (paste both lines)"
 C JWT_PRIVATE_KEY       manual "" "wger: docker compose exec web ./manage.py generate-jwt-keys (paste both lines)"

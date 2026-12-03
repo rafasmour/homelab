@@ -121,6 +121,7 @@ wger/static/
 !grafana/provisioning/dashboards/provider.yml
 !grafana/provisioning/dashboards/container-health.json
 !grafana/provisioning/alerting/
+!grafana/provisioning/alerting/notifications.yml
 !grafana/provisioning/alerting/homelab-rules.yml
 !open-telemetry/otel-collector-config.yml
 !homepage/config/
