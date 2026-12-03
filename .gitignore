@@ -40,7 +40,6 @@
 !llama-cpp/
 !loki/
 !maps/
-!mealie/
 !n8n/
 !nextcloud/
 !nextcloud/php/
@@ -94,7 +93,6 @@ immich/valkey/
 invidious/postgres/
 loki/data/
 maps/data/
-mealie/data/
 n8n/data/
 n8n/postgres/
 nextcloud/database/

@@ -97,7 +97,6 @@ C MODELS_UI_USERNAME    user "" ""
 C MODELS_UI_PASSWORD    pass b64:24 ""
 C UPTIME_KUMA_USERNAME  user "" ""
 C UPTIME_KUMA_PASSWORD  pass b64:32 ""    # >= 6 characters, letters and numbers
-C ADMIN_EMAIL           user "" ""        # mealie
 C HERMES_DASHBOARD_USERNAME user "" ""    # hermes: Hermes web dashboard login (Hermes-Relay app)
 C HERMES_DASHBOARD_PASSWORD pass b64:24 "" # hermes: dashboard password
 C NEXTCLOUD_MCP_USERNAME user "" ""       # dedicated Nextcloud account for the MCP
