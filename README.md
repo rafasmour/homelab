@@ -21,7 +21,6 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [Loki](loki/README.md) | Log aggregation | `loki.${DOMAIN}` | Monitoring |
 | [Maps](maps/README.md) | Greece-only Valhalla routing and lean Pelias search, no web page (backend for Cardinal / Murena Maps search and directions) | `maps.${DOMAIN}` | Home |
 | [n8n](n8n/README.md) | Workflow automation; runs the scheduled Hermes digest workflows | `n8n.${DOMAIN}` | Automation |
-| [n8n drift runner](n8n-drift-runner/README.md) | Webhook runner that Grafana triggers to check n8n workflows against git (no cron, no Docker socket) | Private only (internal `n8n-drift` network) | Not listed |
 | [Nextcloud](nextcloud/README.md) | File sync and collaboration | `nextcloud.${DOMAIN}` | Cloud |
 | [Node Exporter](node-exporter/README.md) | Host metrics for Prometheus | Private only | Not listed |
 | [OpenTelemetry Collector](open-telemetry/README.md) | Docker log collection and OTLP ingestion | Private only | Not listed |
@@ -127,7 +126,7 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
     `scripts/llama-router.sh` and `scripts/production-model.sh`.
   - `lab hermes profiles|doctor|pair` and `lab hermes PROFILE ARGS...`
     (`hermes -p PROFILE ...` as user hermes).
-  - `lab n8n digests|drift|run ID|password`, `lab nextcloud occ ARGS...`,
+  - `lab n8n digests|run ID|password`, `lab nextcloud occ ARGS...`,
     `lab db dump hindsight|immich|n8n|wger|nextcloud [FILE]` (mode 600, never overwrites),
     `lab wger sync-ingredients`, `lab logs C [opts]`,
     `lab sh C [USER]`.

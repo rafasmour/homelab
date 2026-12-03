@@ -10,7 +10,7 @@ Ensure `webgateway` exists, copy `.env.example` to `.env`, and run `docker compo
 
 ## Textfile collector
 
-The textfile collector reads `*.prom` files from `./textfile` (mounted read-only at `/textfile`). Host scripts write metrics there atomically (temporary file, then `mv`); currently `n8n/scripts/check-workflow-drift.sh` writes `n8n_drift.prom` (see `n8n/README.md`, "Workflow drift check"). Create the folder as the repository owner before the first `up` (`mkdir -p node-exporter/textfile`), otherwise Docker creates it owned by root and the scripts cannot write to it. The folder is runtime data and stays ignored.
+The textfile collector reads `*.prom` files from `./textfile` (mounted read-only at `/textfile`). Host scripts write metrics there atomically (temporary file, then `mv`); none do at the moment. Create the folder as the repository owner before the first `up` (`mkdir -p node-exporter/textfile`), otherwise Docker creates it owned by root and the scripts cannot write to it. The folder is runtime data and stays ignored.
 
 ## Backup and important notes
 

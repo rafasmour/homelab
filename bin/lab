@@ -15,7 +15,6 @@
 #   lab hermes PROFILE ARGS...       `hermes -p PROFILE ARGS` as user hermes (e.g. lab hermes ai-news cron list)
 #
 #   lab n8n digests [--credentials-only|--no-publish]   import digest credentials/workflows (n8n/scripts/hermes-digests-setup.sh)
-#   lab n8n drift [--diff WORKFLOW_ID]                  live workflows vs git
 #   lab n8n run WORKFLOW_ID                             execute a workflow once
 #   lab n8n password [EMAIL]                            reset an n8n password (scripts/reset-n8n-password.sh)
 #
@@ -37,7 +36,7 @@ SCRIPTS="$ROOT/scripts"
 WARM_PAUSE_FILE="${WARM_PAUSE_FILE:-/tmp/warmer.pause}"
 
 die() { echo "lab: $*" >&2; exit 1; }
-usage() { sed -n '2,43p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,31p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 need_running() {  # CONTAINER
   [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ] || die "container $1 is not running"
 }
@@ -121,12 +120,11 @@ n8n() {
   local cmd="${1:-}"; [ $# -gt 0 ] && shift
   case "$cmd" in
     digests) exec sh "$ROOT/n8n/scripts/hermes-digests-setup.sh" "$@" ;;
-    drift) need_running n8n-drift-runner; exec docker exec n8n-drift-runner /app/check-workflow-drift.sh "$@" ;;
     run) [ $# -eq 1 ] || die "n8n run WORKFLOW_ID"; need_running n8n
       echo "executing workflow $1 once (a digest's manual trigger is a dry run; its schedule path delivers)"
       exec docker exec -e N8N_RUNNERS_BROKER_PORT=5699 n8n n8n execute --id="$1" ;;
     password) exec "$SCRIPTS/reset-n8n-password.sh" "$@" ;;
-    *) die "n8n: digests | drift | run | password" ;;
+    *) die "n8n: digests | run | password" ;;
   esac
 }
 

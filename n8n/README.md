@@ -75,36 +75,6 @@ The script uses the n8n CLI (`import:credentials`, `import:workflow`, `publish:w
 
 The n8n container joins `hermes-mcp` to reach `nextcloud-mcp` and `wger-mcp`; llama-server is reached on `webgateway`.
 
-## Workflow drift check
-
-`scripts/check-workflow-drift.sh` alerts when a live workflow no longer matches git. Anyone with access to the n8n UI or API can edit workflows, and so can the n8n MCP server, which a prompt-injected Hermes `n8n` profile could drive. A changed digest could send data elsewhere. The script reads every workflow through the n8n public REST API (`GET /api/v1/workflows`, header `X-N8N-API-KEY`) with a key that has only the `workflow:list` and `workflow:read` scopes. The list returns the saved draft (top-level nodes, connections, settings) and, for active workflows, the published version that runs (`activeVersion`). It normalises both with `jq` and compares them with `workflows/*.json` in the working tree. The comparison covers the name, the nodes (type, version, parameters, credential ids, retry and error settings), the connections and the settings. Node positions, node ids, notes, sticky notes, pinData, staticData, tags and version ids are ignored. It also reports live workflows that have no file in git (archived ones are skipped) and Hermes digests that are not active, since `hermes-digests-setup.sh` publishes them. The expected state of the other workflows is unknown, so it is not checked.
-
-API limitation: `activeVersion` has nodes and connections but no settings, so the published version's settings cannot be compared on their own. The draft settings are used for both comparisons, and a settings change still shows as "draft differs".
-
-It writes `node-exporter/textfile/n8n_drift.prom`, which the node-exporter textfile collector serves. The metrics are `n8n_workflow_drift{workflow}`, `n8n_workflow_untracked`, `n8n_workflow_untracked_info{workflow,name}`, `n8n_workflow_active_mismatch{workflow}`, `n8n_workflow_drift_check_success` and `n8n_workflow_drift_check_timestamp_seconds`. The Grafana rules in `grafana/provisioning/alerting/n8n-drift-rules.yml` (group "Integrity") alert (visible in the Grafana UI; no notification channel is provisioned) when a workflow drifts, is untracked or is inactive. The runner sets `N8N_DRIFT_AUTO_EXPORT=1`: a drifted draft is exported over its file (metric `n8n_workflow_exported`), and the alert says so; review with `git diff n8n/workflows` before committing, because an unwanted edit (for example from the n8n MCP server) would land in the file the same way.
-
-There is no cron. The rule "n8n drift check not running" is the scheduler: when the metrics are older than 30 minutes, report a failed read or are missing, Grafana posts to the `n8n-drift-runner` stack (see `../n8n-drift-runner/`), which runs the script. The alert routes only to that webhook and repeats every 30 minutes while it stays firing, so a check runs roughly every 30 to 40 minutes. Setup:
-
-1. In n8n: Settings > n8n API > Create an API key, with only the scopes `workflow:list` and `workflow:read`. Put it in `n8n-drift-runner/.env` as `N8N_DRIFT_API_KEY` (not the full-access `N8N_API_KEY` of the MCP server).
-2. Put the same random secret in `n8n-drift-runner/.env` and `grafana/.env` as `N8N_DRIFT_WEBHOOK_SECRET` (`openssl rand -hex 32`).
-3. Start the runner (it creates the internal `n8n-drift` network), then recreate n8n and Grafana with the `docker-compose.n8n-drift.yml` overrides so both join it:
-
-```bash
-docker compose --env-file n8n-drift-runner/.env -f n8n-drift-runner/docker-compose.yml up -d --build
-docker compose --env-file n8n/.env -f n8n/docker-compose.yml -f n8n/docker-compose.n8n-drift.yml up -d
-docker compose --env-file grafana/.env -f grafana/docker-compose.yml -f grafana/docker-compose.n8n-drift.yml up -d
-```
-
-Run it by hand for a summary, and use `--diff <id>` for the normalised diff from git to live (the id or file name, for example `hermes-digest-ai-news`). The runner container has the key and the mounts:
-
-```bash
-docker exec n8n-drift-runner /app/check-workflow-drift.sh
-docker exec n8n-drift-runner /app/check-workflow-drift.sh --diff hermes-digest-ai-news
-docker logs n8n-drift-runner
-```
-
-To fix a drift, either restore the git versions with `sh n8n/scripts/hermes-digests-setup.sh` (this re-imports and publishes only the Hermes digests; import the other workflows with `n8n import:workflow` by hand), or, if the live change was intended, export the workflow into its file and commit it. The comparison uses the working tree, so a file edited but not yet imported also counts as drift.
-
 ## Backup and important notes
 
 Back up `.env`, `data`, and a consistent copy or dump of `postgres`.

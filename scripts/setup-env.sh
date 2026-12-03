@@ -104,7 +104,6 @@ C WEBPASSWORD           passhash "" ""    # pi-hole stores sha256(sha256(passwor
 
 # Values only an application UI or an external party can provide.
 C N8N_API_KEY           token "" "n8n: Settings > n8n API > Create an API key (full access, for the n8n-mcp container)"
-C N8N_DRIFT_API_KEY     token "" "n8n: Settings > n8n API > new API key with ONLY workflow:list and workflow:read scopes"
 C NEXTCLOUD_MCP_APP_PASSWORD token "" "Nextcloud, signed in as the MCP user: Settings > Security > Devices & sessions > Create new app password"
 C UPTIME_KUMA_API_KEY   token "" "Uptime Kuma: Settings > Security > API Keys"
 C WGER_API_KEY          token "" "wger: Settings > API key of the owner account"
@@ -132,7 +131,6 @@ G hermes-api-key       hex:32 "hermes:API_SERVER_KEY"
 G web-search-mcp       hex:32 "web-search:WEB_SEARCH_MCP_TOKEN hermes:WEB_SEARCH_MCP_TOKEN"
 G wger-mcp             hex:32 "wger:MCP_STATIC_TOKEN hermes:MCP_STATIC_TOKEN"
 G n8n-mcp              hex:32 "n8n:N8N_MCP_AUTH_TOKEN hermes:N8N_MCP_AUTH_TOKEN8N_MCP_TOKEN"
-G n8n-drift-webhook    hex:32 "grafana:N8N_DRIFT_WEBHOOK_SECRET n8n-drift-runner:N8N_DRIFT_WEBHOOK_SECRET"
 
 declare -A KEY_GROUP   # "service/KEY" -> group
 for g in "${GROUP_NAMES[@]}"; do

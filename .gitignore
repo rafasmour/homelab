@@ -51,11 +51,6 @@
 !prometheus/
 !searxng/
 !speech/
-!n8n-drift-runner/
-!n8n-drift-runner/Dockerfile
-!n8n-drift-runner/.dockerignore
-!n8n-drift-runner/server.py
-!n8n-drift-runner/README.md
 !uptime-kuma/
 !vaultwarden/
 !web-search/
@@ -119,7 +114,6 @@ wger/static/
 # Additional tracked configuration and initialization files.
 !prometheus/prometheus.yml
 !loki/loki-config.yml
-!grafana/docker-compose.n8n-drift.yml
 !grafana/provisioning/
 !grafana/provisioning/datasources/
 !grafana/provisioning/datasources/observability.yml
@@ -127,9 +121,7 @@ wger/static/
 !grafana/provisioning/dashboards/provider.yml
 !grafana/provisioning/dashboards/container-health.json
 !grafana/provisioning/alerting/
-!grafana/provisioning/alerting/n8n-drift-contact-point.yml
 !grafana/provisioning/alerting/homelab-rules.yml
-!grafana/provisioning/alerting/n8n-drift-rules.yml
 !open-telemetry/otel-collector-config.yml
 !homepage/config/
 !homepage/config/docker.yaml
@@ -168,8 +160,6 @@ wger/static/
 !n8n/scripts/package.json
 !n8n/scripts/package-lock.json
 !n8n/scripts/hermes-digests-setup.sh
-!n8n/scripts/check-workflow-drift.sh
-!n8n/docker-compose.n8n-drift.yml
 !n8n/workflows/
 !n8n/workflows/hermes-digest-ai-news.json
 !n8n/workflows/hermes-digest-hf-models.json
