@@ -1,96 +1,78 @@
 services:
   # One container for everything Hermes serves: the OpenAI-compatible API
   # (8642), the Desktop Webapp (9120), the web dashboard (9119) and the
-  # Hermes-Relay server (8767). start.sh configures the profiles and runs the
-  # gateway.
+  # Hermes-Relay server (8767). start.sh seeds config.yaml on the first start
+  # only, then installs the relay and launches the processes.
   hermes:
     image: nousresearch/hermes-agent:${HERMES_AGENT_VERSION:-v0.23.2}
     container_name: hermes
     restart: unless-stopped
     command: ["sh", "/usr/local/bin/start.sh"]
     volumes:
-      # Profiles, SOULs and sessions (shared with
-      # the hermes-sandbox CLI). Runtime data,
-      # never commit.
-      - ./data:/home/hermes/.hermes
+      # HERMES_HOME (the image default /opt/data, also the hermes user's home):
+      # config.yaml, SOUL.md, skills, sessions, relay. Runtime data, never commit.
+      - ./data:/opt/data
       - ./start.sh:/usr/local/bin/start.sh:ro
+      # The agent changes this stack (and the others) from inside. Read-write
+      # repository root plus the Docker socket is root-equivalent on the host
+      # and exposes every stack's .env to Hermes (see README). The repository
+      # is mounted at its host path so `docker compose` run inside resolves
+      # relative bind mounts (./data) to the right host folders.
+      - ..:${HOMELAB_DIR:-/home/tom/docker/homelab}
+      # Personal projects for the coding profile (SPEC §4.6/§8), mounted at
+      # the same host path inside the container. Created once on the host,
+      # owned by HERMES_UID (1000).
+      - ${PROJECTS_DIR:-/home/tom/docker/projects}:/home/tom/docker/projects
+      - /var/run/docker.sock:/var/run/docker.sock
+      # The host's compose plugin (the image's Debian docker CLI has none).
+      - /usr/libexec/docker/cli-plugins/docker-compose:/usr/libexec/docker/cli-plugins/docker-compose:ro
     environment:
-      HERMES_HOME: /home/hermes/.hermes
+      # Host path of the repository (mounted at the same path, see volumes).
+      HOMELAB_DIR: "${HOMELAB_DIR:-/home/tom/docker/homelab}"
+      # Host path of the personal-projects tree (mounted at the same path).
+      PROJECTS_DIR: "${PROJECTS_DIR:-/home/tom/docker/projects}"
       HERMES_UID: "${HERMES_UID:-1000}"
       HERMES_GID: "${HERMES_GID:-1000}"
+      # First-boot seed (start.sh), then owned by config.yaml: model provider.
       HERMES_INFERENCE_BASE_URL: "${HERMES_INFERENCE_BASE_URL:-http://llama-cpp:8080/v1}"
       # Same value as LLAMA_API_KEY in llama-cpp/.env.
       LLAMA_API_KEY: "${LLAMA_API_KEY:?Set LLAMA_API_KEY in .env}"
-      HERMES_MODEL: "${HERMES_MODEL:-nemotron-3.5-bolt-e4b-dflash}"
-      # Context Hermes plans for (it compacts at the threshold below): every
-      # profile and cron job HERMES_CONTEXT_LENGTH, the interactive
-      # HERMES_SESSION_PROFILES HERMES_SESSION_CONTEXT_LENGTH. Both must fit
-      # the preset's per-slot size (ctx-size / parallel, or kv-unified-per-slot).
+      # Context Hermes plans for and the fraction of it at which it compacts.
+      # The context must fit the preset's per-slot size.
       HERMES_CONTEXT_LENGTH: "${HERMES_CONTEXT_LENGTH:-65536}"
-      HERMES_SESSION_PROFILES: "${HERMES_SESSION_PROFILES:-ai-assistant}"
-      HERMES_SESSION_CONTEXT_LENGTH: "${HERMES_SESSION_CONTEXT_LENGTH:-65536}"
-      # Fraction of that context at which Hermes compacts (0.8 = ~52k of 64k tokens).
       HERMES_COMPRESSION_THRESHOLD: "${HERMES_COMPRESSION_THRESHOLD:-0.8}"
-      # llama.cpp slot reservation: the ai-assistant profile always
-      # uses HERMES_SLOT_PRIMED; every other profile gets a fixed slot from
-      # HERMES_SLOT_OTHERS (a slot, a range spread round-robin, or -1 = no pin).
-      # Hindsight uses slot 1 (hindsight/.env HINDSIGHT_LLM_SLOT).
-      HERMES_SLOT_PRIMED: "${HERMES_SLOT_PRIMED:-0}"
-      HERMES_SLOT_OTHERS: "${HERMES_SLOT_OTHERS:-2}"
-      # ai-assistant only: thinking budget in tokens (-1 = unlimited); every other profile is unlimited.
-      HERMES_AI_ASSISTANT_THINK_BUDGET: "${HERMES_AI_ASSISTANT_THINK_BUDGET:-1024}"
-      # Sampling sent to llama.cpp for every profile except default (start.sh puts
-      # it into each profile's custom_providers extra_body). Set empty to keep the
-      # model preset's own value (hence "-", not ":-").
-      HERMES_SAMPLING_TEMPERATURE: "${HERMES_SAMPLING_TEMPERATURE-0.6}"
-      HERMES_SAMPLING_PRESENCE_PENALTY: "${HERMES_SAMPLING_PRESENCE_PENALTY-0}"
-      # Self-hosted Hindsight memory (hindsight stack; start it first, it creates
-      # the external "hindsight" network). Unset = hindsight; set it empty to use
-      # only the built-in MEMORY.md/USER.md. Excluded profiles never use it.
-      HERMES_MEMORY_PROVIDER: "${HERMES_MEMORY_PROVIDER-hindsight}"
-      HERMES_MEMORY_EXCLUDE: "${HERMES_MEMORY_EXCLUDE-coding devops}"
-      HERMES_HINDSIGHT_RETAIN_EVERY: "${HERMES_HINDSIGHT_RETAIN_EVERY:-1}"
       HERMES_TIMEZONE: "${HERMES_TIMEZONE:-Europe/Athens}"
-      # Speech-to-text and text-to-speech of every profile (start.sh): the
-      # speech stack's gateway on webgateway. STT "auto" switches between
-      # Parakeet and Greek Parakeet; TTS engines/voices come from audio.cpp.
-      # Empty HERMES_SPEECH_URL keeps Hermes' own speech settings; empty by
-      # default while the speech stack is archived (archive/speech).
-      HERMES_SPEECH_URL: "${HERMES_SPEECH_URL:-}"
-      HERMES_STT_MODEL: "${HERMES_STT_MODEL:-auto}"
-      HERMES_TTS_MODEL: "${HERMES_TTS_MODEL:-assistant}"
-      HERMES_TTS_VOICE: "${HERMES_TTS_VOICE:-assistant}"
-      # Hermes-Relay streaming voice output (start.sh patches the relay's
-      # openai_tts renderer): the gateway streams Jarvis sentence by sentence.
-      # The gateway has no authentication, the key is a placeholder.
-      HERMES_RELAY_OPENAI_TTS_URL: "${HERMES_SPEECH_URL:-}"
-      HERMES_RELAY_OPENAI_TTS_KEY: speech-gateway
-      # write_file/patch path allowlist.
-      # cache/audio: where text_to_speech writes its clips (outside every other
-      # root, so spoken replies were refused).
-      HERMES_WRITE_SAFE_ROOT: /opt/data:/work:/homelab:/llama-cpp:/home/hermes/.hermes/cache/audio
+      # write_file/patch path allowlist (the image default is only /opt/data).
+      HERMES_WRITE_SAFE_ROOT: "/opt/data:${HOMELAB_DIR:-/home/tom/docker/homelab}:${PROJECTS_DIR:-/home/tom/docker/projects}"
       API_SERVER_ENABLED: "true"
       API_SERVER_HOST: 0.0.0.0
       API_SERVER_PORT: "8642"
       API_SERVER_KEY: "${API_SERVER_KEY:?Set API_SERVER_KEY in .env}"
       API_SERVER_MODEL_NAME: "${API_SERVER_MODEL_NAME:-hermes-agent}"
+      # MCP bearer tokens: config.yaml references them as ${VAR}, Hermes
+      # expands them from this environment.
       WEB_SEARCH_MCP_TOKEN: "${WEB_SEARCH_MCP_TOKEN:?Set WEB_SEARCH_MCP_TOKEN in .env}"
       N8N_MCP_AUTH_TOKEN: "${N8N_MCP_AUTH_TOKEN:?Set N8N_MCP_AUTH_TOKEN in .env}"
       MCP_STATIC_TOKEN: "${MCP_STATIC_TOKEN:?Set MCP_STATIC_TOKEN in .env}"
+      # Created in the ezBookkeeping UI after its first start, so it may be
+      # empty until then; the ezbookkeeping MCP answers 401 meanwhile.
+      EZBOOKKEEPING_MCP_TOKEN: "${EZBOOKKEEPING_MCP_TOKEN:-}"
       # Hermes-Relay (Android app): web dashboard on 9119 and relay on 8767,
-      # both started by start.sh next to the gateway. The dashboard is served
-      # only when HERMES_DASHBOARD_PASSWORD is set and not CHANGE_ME; the relay terminal stays off unless explicitly enabled.
+      # both started by start.sh next to the gateway. The dashboard and the
+      # Desktop Webapp are served only when HERMES_DASHBOARD_PASSWORD is set
+      # and not CHANGE_ME; the relay terminal stays off unless explicitly enabled.
       HERMES_DASHBOARD_ENABLED: "${HERMES_DASHBOARD_ENABLED:-true}"
-      HERMES_DASHBOARD_USERNAME: "${HERMES_DASHBOARD_USERNAME:-admin}"
-      HERMES_DASHBOARD_PASSWORD: "${HERMES_DASHBOARD_PASSWORD:-}"
+      # Hermes' own dashboard login variables (read by the dashboard, the
+      # Webapp and the gateway); the signing secret lives in config.yaml.
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: "${HERMES_DASHBOARD_USERNAME:-admin}"
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: "${HERMES_DASHBOARD_PASSWORD:-}"
       # Public origin behind Traefik: trusted by the dashboard Host/Origin
       # guards and advertised in pairing QR codes (`hermes pair`).
       HERMES_DASHBOARD_PUBLIC_URL: "https://hermes-dash.${DOMAIN}"
       HERMES_RELAY_ENABLED: "${HERMES_RELAY_ENABLED:-true}"
       HERMES_RELAY_TERMINAL_ENABLED: "${HERMES_RELAY_TERMINAL_ENABLED:-false}"
-      # Desktop Webapp on 9120: start.sh writes webapp.* and
-      # dashboard.trusted_proxies into the default profile's config.yaml (no
-      # environment override). Same login as the dashboard.
+      # Desktop Webapp on 9120: first-boot seed writes webapp.* and
+      # dashboard.trusted_proxies into config.yaml (no environment override).
       HERMES_WEBAPP_PUBLIC_URL: "https://hermes.${DOMAIN}"
       # Traefik's webgateway subnet (bounded CIDR; unbounded fails closed).
       HERMES_TRUSTED_PROXIES: "${HERMES_TRUSTED_PROXIES:-172.20.1.0/24}"
@@ -105,14 +87,14 @@ services:
       RELAY_TRUST_PROXY_HEADERS: "1"
       # start.sh installs the relay's extra Python packages here (the image
       # venv is read-only); the folder is absent while the relay is disabled.
-      PYTHONPATH: /home/hermes/.hermes/relay/deps
+      PYTHONPATH: /opt/data/relay/deps
     labels:
       traefik.enable: "true"
       traefik.docker.network: webgateway
-      # OpenAI-compatible API on hermes.DOMAIN: /v1 and the per-profile
-      # /p/<profile>/v1. Every other path there is the Desktop (router
-      # below); the explicit priority beats its host-only rule.
-      traefik.http.routers.hermes-openai.rule: "Host(`hermes.${DOMAIN:?Set DOMAIN in .env}`) && (PathPrefix(`/v1`) || PathPrefix(`/p/`))"
+      # OpenAI-compatible API on hermes.DOMAIN: /v1. Every other path there
+      # is the Desktop (router below); the explicit priority beats its
+      # host-only rule.
+      traefik.http.routers.hermes-openai.rule: "Host(`hermes.${DOMAIN:?Set DOMAIN in .env}`) && PathPrefix(`/v1`)"
       traefik.http.routers.hermes-openai.priority: "100"
       traefik.http.routers.hermes-openai.entrypoints: websecure
       traefik.http.routers.hermes-openai.tls.certresolver: myresolver
@@ -150,24 +132,14 @@ services:
     # `hermes-api` is the container's former name, kept as an alias for URLs
     # stored outside this repo (Open WebUI connections, n8n credentials).
     networks:
-      backend:
-        aliases: [hermes-api]
-      hermes-mcp:
-        aliases: [hermes-api]
-      # Hindsight memory API (internal network, no internet).
-      hindsight:
+      mcp:
         aliases: [hermes-api]
       webgateway:
         aliases: [hermes-api]
 
 networks:
-  backend:
-    internal: true
-  hermes-mcp:
-    name: hermes-mcp
-  hindsight:
-    external: true
-    name: hindsight
+  mcp:
+    name: mcp
   webgateway:
     external: true
     name: webgateway

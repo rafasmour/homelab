@@ -46,6 +46,7 @@ Use this checklist for a fresh installation. Complete the shared prerequisites b
 
 - [ ] [llama.cpp](llama-cpp/README.md): verify Vulkan and `/dev/dri`, add GGUF models and router presets, build the image, and test `/v1/models`.
 - [ ] [Hermes](hermes/README.md): configure the llama.cpp endpoint and provider credentials, then test the API routes.
+- [ ] Hermes is **stopped** (2026-12-08): check the v1.0.0 upgrade, the autonomous hermes-tinkerer run, and the compression loop before starting it again. See [hermes/TODO.md, task 6](hermes/TODO.md).
 
 ## Final verification
 
