@@ -1,0 +1,41 @@
+# One OpenAI-compatible address for both engines: llama.cpp (the llama-cpp stack's router, all its presets)
+# and Strata (../strata). The GPU fits one of them at a time, so llama-swap stops one before starting the
+# other (one group, swap + exclusive). Clients: http://llama-swap:8080/v1 on the webgateway network.
+services:
+  llama-swap:
+    build:
+      context: .
+      args:
+        LLAMA_SWAP_VERSION: ${LLAMA_SWAP_VERSION:-280}
+    image: llama-swap-docker:local
+    container_name: llama-swap
+    restart: unless-stopped
+    environment:
+      # Clients must send this key; llama-swap passes the header on to the engines, which check it too.
+      LLAMA_API_KEY: "${LLAMA_API_KEY:?Set LLAMA_API_KEY in .env (same value as ../llama-cpp/.env)}"
+    volumes:
+      # Starts and stops the engine containers (root-equivalent access to the host's Docker).
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Hand-written template; gen-config.py writes data/config.yaml (generated) and data/models.json (last
+      # names each engine listed, so a stopped engine keeps its names).
+      - ./config.template.yaml:/config/config.template.yaml:ro
+      - ./data:/data
+      # Seed for llama.cpp's names before its router has answered once.
+      - ../llama-cpp/models/router-config.ini:/seed/router-config.ini:ro
+      # Read by the Docker CLI for "docker run --env-file"; same path as in config.yaml.
+      - ../strata:/config/strata:ro   # the folder, not the file: an edit that replaces .env (sed -i, editors) stays visible
+    networks:
+      - webgateway
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  webgateway:
+    external: true
+    name: webgateway
+  backend:
+    name: llama-swap_backend

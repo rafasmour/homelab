@@ -17,6 +17,7 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [Homepage](homepage/README.md) | Homelab service dashboard | `${DOMAIN}` | Monitoring |
 | [Immich](immich/README.md) | Photo and video backup | `immich.${DOMAIN}` | Photos |
 | [llama.cpp](llama-cpp/README.md) | ROCm model router with an OpenAI-compatible API, plus a Hugging Face GGUF download UI | `ai.${DOMAIN}`, `models.${DOMAIN}` | AI |
+| [llama-swap](llama-swap/README.md) | One OpenAI-compatible address for llama.cpp and Strata ([strata/](strata/Dockerfile): Qwen4-35B-A3B); starts the requested engine and stops the other (one GPU). Model names generated from the engines' `/v1/models` | Private only (`http://llama-swap:8080/v1` on webgateway) | Not listed |
 | [Loki](loki/README.md) | Log aggregation | `loki.${DOMAIN}` | Monitoring |
 | [Maps](maps/README.md) | Greece-only Valhalla routing and lean Pelias search, no web page (backend for Cardinal / Murena Maps search and directions) | `maps.${DOMAIN}` | Home |
 | [n8n](n8n/README.md) | Workflow automation | `n8n.${DOMAIN}` | Automation |

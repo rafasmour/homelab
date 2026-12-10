@@ -37,6 +37,8 @@
 !immich/
 !llama-cpp/
 !loki/
+!llama-swap/
+!strata/
 !maps/
 !n8n/
 !nextcloud/
@@ -190,3 +192,12 @@ databases/mariadb/
 !archive/speech/audiocpp/voices-supertonic/voice_styles/jarvis-st-4.json
 !archive/speech/tools/
 !archive/speech/tools/fix_convinteger.py
+
+# llama-swap (one address for llama.cpp and Strata) and the Strata engine image.
+!llama-swap/Dockerfile
+!llama-swap/docker-compose.yml
+!llama-swap/config.template.yaml
+!llama-swap/gen-config.py
+!llama-swap/.env.example
+!llama-swap/README.md
+!strata/Dockerfile

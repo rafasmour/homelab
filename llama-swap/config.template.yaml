@@ -1,0 +1,79 @@
+# llama-swap template: gen-config.py fills each `aliases: []  # @discover <id>` line with the names that engine
+# lists at GET /v1/models and writes data/config.yaml (what llama-swap reads). Edit this file, not that one.
+# llama-swap: one address for llama.cpp and Strata. Reference: https://github.com/mostlygeek/llama-swap
+# (docs/config.example.yaml, release v280). Engines run as sibling containers via the host Docker socket.
+
+healthCheckTimeout: 600        # Strata loads Qwen4 in minutes; llama.cpp's router answers /health at once
+logLevel: info
+includeAliasesInList: true     # /v1/models lists every discovered name
+apiKeys:
+  - "${env.LLAMA_API_KEY}"
+
+hooks:
+  on_startup:
+    preload:
+      - qwen-4-35b-a3b-strata  # production default: the IQ3 multi engine (qwen-4-35b-a3b-multi) is up when llama-swap starts or reloads
+
+models:
+  # The llama-cpp stack's own container (../llama-cpp, compose service llama-cpp). Qwen4 runs only on Strata
+  # (2026-12-09: the llama.cpp Qwen4 preset and its files were removed). llama-swap only starts
+  # and stops it; its presets (models/router-config.ini) stay in charge of the model, and the request's
+  # model name is passed through unchanged, so the router picks the preset.
+  llama-cpp:
+    name: llama.cpp router
+    cmd: sh -c 'docker start llama-server >/dev/null && exec docker wait llama-server'
+    cmdStop: docker stop -t 60 llama-server
+    proxy: http://llama-server:8080
+    checkEndpoint: /health
+    ttl: 300                   # unload after 5 min idle (2026-12-08)
+    aliases: []  # @discover llama-cpp
+
+  # Strata MULTI engine (../strata: image strata:gfx1100, settings in ../strata/.env): IQ3_XXS, 3 slots.
+  qwen-4-35b-a3b-strata:
+    name: Qwen4-35B-A3B on Strata, multi (GSQ-RCO IQ3_XXS, 3 slots)
+    cmd: >-
+      sh -c 'docker rm -f strata-qwen4 >/dev/null 2>&1;
+      exec docker run --rm --init --name strata-qwen4 --network llama-swap_backend
+      --device /dev/kfd --device /dev/dri --group-add 44 --group-add 991
+      --ulimit memlock=-1:-1 --shm-size 2g --memory 13g
+      --env-file /config/strata/.env
+      -v /home/tom/docker/homelab/llama-cpp/models:/models:ro
+      -v /home/tom/docker/homelab/strata/data:/data
+      strata:gfx1100'
+    cmdStop: docker stop -t 60 strata-qwen4
+    proxy: http://strata-qwen4:8080
+    checkEndpoint: /health
+    ttl: 300                   # unload after 5 min idle (2026-12-08)
+    # Names: Strata's STRATA_MODEL_NAME and STRATA_ALIASES (../strata/.env): Hermes's qwen-4-35b-a3b-multi.
+    # llama-cpp is listed first and would win a name both engines list.
+    aliases: []  # @discover qwen-4-35b-a3b-strata
+
+  # Strata SINGLE engine (settings in ../strata/.env.single): UD-Q4_K_M, 1 slot. Same image and model folder;
+  # its own container name, so gen-config.py and llama-swap tell the two apart. Switching between -multi and
+  # -single swaps engines (one GPU group): a cold Strata load each time.
+  qwen-4-35b-a3b-strata-q4:
+    name: Qwen4-35B-A3B on Strata, single (UD-Q4_K_M, 1 slot)
+    cmd: >-
+      sh -c 'docker rm -f strata-qwen4-q4 >/dev/null 2>&1;
+      exec docker run --rm --init --name strata-qwen4-q4 --network llama-swap_backend
+      --device /dev/kfd --device /dev/dri --group-add 44 --group-add 991
+      --ulimit memlock=-1:-1 --shm-size 2g --memory 13g
+      --env-file /config/strata/.env.single
+      -v /home/tom/docker/homelab/llama-cpp/models:/models:ro
+      -v /home/tom/docker/homelab/strata/data:/data
+      strata:gfx1100'
+    cmdStop: docker stop -t 60 strata-qwen4-q4
+    proxy: http://strata-qwen4-q4:8080
+    checkEndpoint: /health
+    ttl: 300                   # unload after 5 min idle
+    # Names: STRATA_MODEL_NAME and STRATA_ALIASES in ../strata/.env.single: Hermes's qwen-4-35b-a3b-single.
+    aliases: []  # @discover qwen-4-35b-a3b-strata-q4
+
+groups:
+  gpu:
+    swap: true                 # max 1 model: one engine at a time, the 20 GiB card fits one
+    exclusive: true
+    members:
+      - llama-cpp
+      - qwen-4-35b-a3b-strata
+      - qwen-4-35b-a3b-strata-q4
