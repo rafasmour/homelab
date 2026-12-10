@@ -46,6 +46,7 @@ services:
       - backend
       - databases
       - webgateway
+      - mcp
     labels:
       kuma.nextcloud.docker.name: "nextcloud"
       kuma.nextcloud.docker.docker_host_name: local-docker-host
@@ -104,7 +105,7 @@ services:
       - ./mcp-data:/app/data
     networks:
       - backend
-      - hermes-mcp
+      - mcp
     healthcheck:
       test:
         - CMD
@@ -122,9 +123,9 @@ networks:
     name: databases
   backend:
     internal: true
-  hermes-mcp:
+  mcp:
     external: true
-    name: hermes-mcp
+    name: mcp
   webgateway:
     external: true
     name: webgateway

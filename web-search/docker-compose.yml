@@ -37,19 +37,13 @@ services:
       retries: 3
       start_period: 15s
     networks:
-      - hermes-mcp
+      - mcp
       - webgateway
-      - hermes-websearch
 
 networks:
-  # Internal network that gives sandboxed agents (pi-sandbox, module
-  # websearch) this MCP server and nothing else from hermes-mcp.
-  hermes-websearch:
-    internal: true
-    name: hermes-websearch
-  hermes-mcp:
+  mcp:
     external: true
-    name: hermes-mcp
+    name: mcp
   webgateway:
     external: true
     name: webgateway

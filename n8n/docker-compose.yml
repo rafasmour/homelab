@@ -34,7 +34,7 @@ services:
       - ./data:/home/node/.n8n
     networks:
       - backend
-      - hermes-mcp
+      - mcp
       - webgateway
       - databases
     labels:
@@ -83,7 +83,7 @@ services:
       traefik.http.services.n8n-mcp.loadbalancer.server.port: "3000"
     networks:
       - backend
-      - hermes-mcp
+      - mcp
       - webgateway
     healthcheck:
       test:
@@ -100,9 +100,9 @@ networks:
     name: databases
   backend:
     internal: true
-  hermes-mcp:
+  mcp:
     external: true
-    name: hermes-mcp
+    name: mcp
   webgateway:
     external: true
     name: webgateway

@@ -82,7 +82,7 @@ services:
       # Keep false; set true in .env only while creating the first admin.
       ENABLE_SIGNUP: "${ENABLE_SIGNUP:-false}"
 
-      # MCP tool servers on the hermes-mcp network. Connections without
+      # MCP tool servers on the mcp network. Connections without
       # access grants are admin-only.
       ENABLE_TOOL_SERVERS: "true"
       TOOL_SERVER_CONNECTIONS: >-
@@ -127,12 +127,12 @@ services:
 
     networks:
       - webgateway
-      - hermes-mcp
+      - mcp
 
 networks:
   webgateway:
     external: true
     name: webgateway
-  hermes-mcp:
+  mcp:
     external: true
-    name: hermes-mcp
+    name: mcp

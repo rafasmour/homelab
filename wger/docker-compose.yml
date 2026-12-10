@@ -125,7 +125,7 @@ services:
     networks:
       - backend
       - egress
-      - hermes-mcp
+      - mcp
       - databases
 
   celery_worker:
@@ -246,7 +246,7 @@ services:
       HOST: 0.0.0.0
       PORT: "8765"
     networks:
-      - hermes-mcp
+      - mcp
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8765/health"]
       interval: 30s
@@ -261,9 +261,9 @@ networks:
   backend:
     internal: true
   egress:
-  hermes-mcp:
+  mcp:
     external: true
-    name: hermes-mcp
+    name: mcp
   webgateway:
     external: true
     name: webgateway

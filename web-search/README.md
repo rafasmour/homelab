@@ -71,12 +71,8 @@ Pages that need JavaScript will fail; this image has no browser.
 ## Requirements
 
 - Docker Engine with Docker Compose
-- The Compose-managed `hermes-mcp` network (start Hermes first)
+- The Compose-managed `mcp` network (start Hermes first)
 - The external `webgateway` network
-- Nothing for `hermes-websearch`: this stack creates that internal network.
-  `pi-sandbox` (module `websearch`, in `~/docker/hermes-sandbox`) joins it to
-  reach only this server, with the same bearer token, without seeing the
-  other MCP servers on `hermes-mcp`.
 - SearXNG running as container `searxng` on `webgateway`
 
 SearXNG must allow JSON responses. Merge `json` into the existing user-owned
@@ -129,7 +125,7 @@ and `hermes/.env`:
 openssl rand -hex 32
 ```
 
-Start Hermes so it creates `hermes-mcp`, then this stack, then recreate Hermes:
+Start Hermes so it creates `mcp`, then this stack, then recreate Hermes:
 
 ```bash
 docker compose --env-file hermes/.env -f hermes/docker-compose.yml up -d
@@ -160,7 +156,7 @@ URLs.
 
 ### SSRF guard
 
-The container sits on `hermes-mcp`, `hermes-websearch` and `webgateway`, so it can reach other
+The container sits on `mcp` and `webgateway`, so it can reach other
 internal services. With `FETCH_ALLOW_PRIVATE=false` (the default), every URL
 is resolved before fetching and refused if any address is private, loopback,
 link-local, CGNAT, multicast, reserved or otherwise not globally routable.
