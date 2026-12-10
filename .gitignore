@@ -185,6 +185,11 @@ wger/static/
 databases/postgres/
 databases/mariadb/
 
+# Host-level setup (systemd units, scripts installed outside Docker)
+!host/
+!host/backup/
+!host/backup/*
+
 # Archived stacks: kept in Git, not running. Data folders stay ignored.
 !archive/
 !archive/speech/

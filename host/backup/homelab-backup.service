@@ -1,0 +1,11 @@
+[Unit]
+Description=Homelab restic snapshot to the HTD drive
+After=docker.service local-fs.target
+Wants=docker.service
+RequiresMountsFor=/mnt/htd
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-backup.sh
+Nice=19
+IOSchedulingClass=idle
