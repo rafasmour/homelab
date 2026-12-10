@@ -44,9 +44,9 @@ the build and router behavior:
 | `LLAMA_REPO` | Git repository to build llama.cpp from; defaults to upstream `ggml-org/llama.cpp` |
 | `LLAMA_REF` | Branch, tag or commit to build; `main` (or empty) builds the repository's default branch |
 
-Idle sleep is the preset key `sleep-idle-seconds` (300 s in `[*]`; `ornith-1.5-9b-mtp` has `-1` and `load-on-startup = true`, so Hermes' model loads at startup and is never put to sleep; the preset has 3 slots so Jarvis (Q4_K) fits beside it). It used to be the `SLEEP_IDLE_SECONDS` command-line option, which overrode every preset; the variable in an existing `.env` is now unused.
+Idle sleep is the preset key `sleep-idle-seconds` (300 s in `[*]`; a preset can set `-1` to stay warm, and `load-on-startup = true` loads it at startup; no current preset does). It used to be the `SLEEP_IDLE_SECONDS` command-line option, which overrode every preset; the variable in an existing `.env` is now unused.
 
-Slot reservation for the production preset `ornith-1.5-9b-mtp` (3 slots): a request is placed by longest-common-prefix similarity (`--slot-prompt-similarity` 0.10) unless it carries `id_slot`; the router forwards `id_slot` to the child (log `selected slot by id (N)`) and a busy slot defers the request (queue, no fallback to another slot). Slot 0 is reserved for the primed Hermes ai-assistant prompt, slot 1 for Hindsight, slot 2 for every other Hermes profile (see `hermes/README.md` "llama.cpp slot reservation"). Clients that cannot set it (Open WebUI direct connection, the n8n digest workflows) stay on similarity selection; Open WebUI can pin per model under Admin, Models, Advanced Params, custom parameter `id_slot` if Ornith is used there.
+Slot reservation (historical, for multi-slot presets): a request is placed by longest-common-prefix similarity (`--slot-prompt-similarity` 0.10) unless it carries `id_slot`; the router forwards `id_slot` to the child (log `selected slot by id (N)`) and a busy slot defers the request (queue, no fallback to another slot). Clients that cannot set it stay on similarity selection; Open WebUI can pin per model under Admin, Models, Advanced Params, custom parameter `id_slot`. The Hermes slot setup that used this ran on removed presets.
 
 `MODEL_FILE` is not used by this router setup. Models are configured through
 the preset file instead of a single `-m` or `-hf` argument.
@@ -59,9 +59,7 @@ cp models/router-config.ini.example models/router-config.ini
 
 Each INI section is a model alias accepted by the API. Paths are absolute
 container paths under `/models/`. Vision is a separate `-vision` alias that
-adds the `mmproj` projector, and the Qwen 3.8 speculative-decoding modes are
-separate `-mtp` and `-dflash2` aliases. Ornith 1.5 9B and Qwen3.5-9B have
-`-mtp` (built-in MTP layer) and `-dflash` (DFlash drafter) aliases too, and
+adds the `mmproj` projector, the Gemma 4 and LFM3 drafters are separate aliases (`-vision-mtp`, `-dspark-n3`), and
 `ocr-xiaomi-0` is the OCR preset for paperless-gpt. The router lists aliases
 alphabetically in `/v1/models`, not in file order, so clients should name the
 model explicitly (llama-swap does this for its clients; Qwen4 runs only on Strata). The container runs as a
@@ -77,10 +75,6 @@ defines shared defaults and a model section can override them.
 The presets target an RX 7900 XT (20 GiB VRAM, ROCm) in a host with 15 GB of
 RAM and an 8-core Ryzen 7 1800X:
 
-- Each preset uses at most about 16 GiB of VRAM for weights, KV cache and
-  compute buffers, measured with
-  `cat /sys/class/drm/card1/device/mem_info_vram_used` after a tiny request.
-  The rest stays free for the desktop and other GPU users.
 - `ctx-size` is the model's native `context_length` from the GGUF, capped at
   262144. `parallel = 1` gives the single slot the whole context.
 - The KV cache is `q8_0`, or `q4_0` where `q8_0` does not fit. Flash
@@ -89,10 +83,10 @@ RAM and an 8-core Ryzen 7 1800X:
   otherwise grow into all free VRAM.
 - Every MoE preset keeps attention, the KV cache and the experts of the later
   layers on the GPU and the experts of the first N layers in RAM with
-  `n-cpu-moe`. N is the smallest value that brings the measured VRAM under
-  about 17.6 GiB of the 19.98 GiB card (at least 2.4 GiB free), computed from
-  the per-layer expert sizes in the GGUF tensor table; each preset's comment
-  shows the math. The CPU-side experts (anonymous memory with dio, see below)
+  `n-cpu-moe`. N is the smallest value that makes the preset fit the 19.98 GiB card,
+  computed from the per-layer expert sizes in the GGUF tensor table; each
+  preset's comment shows the math. The CPU-side experts (anonymous memory
+  with dio, see below)
   stay at or below about 2 GiB: the host has 15 GiB of RAM, its 4 GiB of
   swap is already full, and the other stacks use about 7 GiB. The router's
   RAM per MoE preset (experts + `token_embd` + 2 GiB `cache-ram` + about
@@ -124,24 +118,20 @@ RAM and an 8-core Ryzen 7 1800X:
 
 | Alias | Model | KV, context per slot x slots | VRAM | Decode |
 | --- | --- | --- | --- | --- |
-| `ornith-1.5-9b` | Ornith 1.5 9B Q6_K, plain (no drafter; the ngram-mod drafter was dropped 2026-11-06) | f16, 64k x 3 | 12.74 GiB (13.01 peak) | ~60 tok/s; 110 tok/s total with 3 requests |
-| `ornith-1.5-9b-dflash` | same + DFlash draft Q8_0 | q8_0, 64k x 3 (since 2026-11-03; was 4) | ~14.8 GiB alone (15.9 GB in use incl. other stacks), 18.0 GB with Jarvis Q4_K | ~60 tok/s; DFlash, `checkpoint-min-step` 2048 |
-| `ornith-1.5-9b-q4-dflash` | Ornith 1.5 9B Q4_K_M (5.38 GiB) + official DFlash drafter Q8_0 (1.29 GiB); **production since 2026-11-07** | f16, 64k x 3 | 15.32 GiB after load, 15.79 GiB peak under 3 x ~30k parallel prefills (card 18.68 GiB with audio.cpp; q8_0 was 13.22-13.70) | ~53-60 tok/s; DFlash accepted 24% of drafts on prose |
-| `mellum-2.1-thinking` | JetBrains Mellum 2.1 Thinking (MoE 12B, 2.5B active, Apache-2.0) Q5_K_M, fully on GPU | f16, 128k x 1 | 11.6 GiB (idle card baseline 0.03) | ~94 tok/s |
-| `mellum-2.1-thinking-mtp` | same file + built-in MTP head (`draft-mtp`, n-max 2) | f16, 128k x 1 | 12.1 GiB | ~136 tok/s (1.45x; n-max 1: 131, 3: 130, 4: 112, 6: 97; 57% of drafts accepted at 2) |
 | `ocr-xiaomi-0` | Xiaomi-OCR-0 Q6_K + BF16 projector (OCR) | f16, 16k x 2 | 1.77 GiB | ~210 tok/s, about 3 s per page |
 | `gemma-4-31b-it` / `-vision` | Gemma 4 31B UD-IQ3_XXS | q8_0, 128k / 96k | 18.57 / 18.26 GiB | ~31 tok/s |
-| `qwen-3.6-35b-a3b` | Qwen3.6 35B-A3B UD-IQ4_XS | q8_0, 128k x 1, `n-cpu-moe 3` (Hermes default) | ~17.35 GiB (est.; 18.39 measured fully on GPU) | ~69 tok/s fully on GPU |
-| `qwen-3.8-27b` | Qwen3.8 27B Q4_0 | q8_0, 96k, fully on GPU | 18.45 GiB | ~31 tok/s |
-| `qwen-3.8-27b-mtp` | Qwen3.8 27B Q4_0 + MTP draft | q8_0, 68k (0.6 GiB headroom) | 19.38 GiB | ~57 tok/s |
 
 Removed 2026-11-03 to free disk: `flint-40b-a2.5b`, `gemma-4-12b-it-qat` and `gemma-4-26b-a4b` (with `-vision`), `qwen-3.5-9b` (with `-mtp` and `-dflash`), `ornith-1.5-9b-mtp`, `ling-3.0-tiny` and `spark-x2.6-4b`; the notes below still quote some of their measurements.
 
-Rules behind these presets: every slot has more than 64k context; small models use f16 KV and as many slots as fit; larger models use f16 or q8_0 and never q4_0 (it made models misbehave). f16 KV is also much faster on ROCm flash attention: the since-removed Mellum 2.1 ran at ~44 tok/s with q8_0 and ~102 tok/s with f16. CPU-offloaded layers of a dense model cost more speed than shorter context (Qwen 3.8: 12 tok/s with 5 layers on the CPU, 31 fully on the GPU). `qwen-3.8-27b-dflash2` is disabled: with its draft it does not fit above 64k. Decode speeds are single short requests; VRAM and speed of the MoE presets with their new `n-cpu-moe` are estimates until re-measured. The GPU only runs these models, so presets may use up to ~19.5 GiB of the 20 GiB.
+Removed 2026-12-04 (model files deleted): `mellum-2.1-thinking` (with `-mtp`), `qwen-3.6-35b-a3b` (with the `-mtp2`/`-mtp3`/`-ngram` test aliases), `spark-x2.6-4b`, `groot-19b-a3b` (with `-mtp`, `-mtp-unified`), `ornith-1.5-9b-mtp` (with `-unified`) and `inkling-2-mini` (with `-dspark`). Added the same day: `qwen-4-35b-a3b-multi` and `qwen-4-35b-a3b-single`. Added 2026-12-07: `qwen-4-35b-a3b-experimental` (GSQ-RCO IQ3_XXS, all experts on the GPU, q8_0 168k). The same day it became production: `qwen-4-35b-a3b-multi` and `qwen-4-35b-a3b-single` (names kept for Hermes) switched from unsloth UD-IQ4_XS with CPU experts to it, with f16 KV, MTP and vision, and the `-experimental` alias was removed. The UD-IQ4_XS files are still on disk. Context sizes come from the VRAM model in the preset comments (KV f16 + indexer + MTP draft KV = 28160 B/token; with compute-buffer and HIP-pool growth about 37 KB/token; fixed ~14.5 GiB + ~1.7 GiB for vision) and keep at least 0.5 GiB of the card free at the estimated peak. With one unified pool, the slot count only divides the same ~92-96k: 2 slots ~46k each, 3 slots ~31k, 4 slots ~23k. q8_0 KV gives about 20% more context (it adds quantized-KV copies to the compute buffers); dropping vision gives about 50% more (f16: 144k single, 140k for 2 slots). Resize both once measured. Later on 2026-12-07 `qwen-4-35b-a3b-multi` was changed at the owner's request to 3 separate 96k slots (`kv-unified false`), K q8_0 / V q4_0, no vision, MTP draft KV q4_0 with `spec-draft-n-ubatch 128` (the unified 92k pool had run out with two long Hermes sessions); its VRAM estimate is in the preset comments (backup: `models/router-config.ini.bak-20261207-before-multi3`).
+
+Removed 2026-12-09 (model files deleted): ornith-1.5-9b presets, nemotron-3.5-bolt-e4b presets, minicpm5-15b-a2.5b (with -dspark), qwen-3.8-27b (with -mtp), and qwen-4-35b-a3b-llamacpp-multi (Qwen4 runs only on Strata). The tables and notes below that quote them are history.
+
+Rules behind these presets: every slot has more than 64k context; small models use f16 KV and as many slots as fit; larger models use f16 or q8_0 and never q4_0 (it made models misbehave). (The Qwen4 presets that were an exception to the q4_0 rule were removed 2026-12-09; Qwen4 runs only on Strata.) f16 KV is also much faster on ROCm flash attention: the since-removed Mellum 2.1 ran at ~44 tok/s with q8_0 and ~102 tok/s with f16. CPU-offloaded layers of a dense model cost more speed than shorter context (Qwen 3.8: 12 tok/s with 5 layers on the CPU, 31 fully on the GPU).  Decode speeds are single short requests; VRAM and speed of the MoE presets with their new `n-cpu-moe` are estimates until re-measured. The GPU only runs these models, so presets may use up to ~19.5 GiB of the 20 GiB.
 
 **Since the host crash of 2026-10-27** (a platform reset during a GPU
 prefill; see `models/model-eval.md`), new presets stay at or below 17 GiB
-**under load**, not only after loading: the HIP backend's buffer pool grows
+**under load**, not only after loading (the removed Qwen4 presets were an exception, targeting the full 19.98 GiB card): the HIP backend's buffer pool grows
 by up to ~2 GiB during repeated long prefills and does not shrink (a 4 x 64k
 `qwen-3.5-9b` measured 14.96 GiB after load and plateaued at 17.22 GiB). The
 "peak" values above were sampled while three to eight 20-30k-token prompts
