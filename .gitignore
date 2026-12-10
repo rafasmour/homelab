@@ -37,9 +37,9 @@
 !homepage/
 !immich/
 !llama-cpp/
-!loki/
 !llama-swap/
 !strata/
+!loki/
 !maps/
 !n8n/
 !nextcloud/
@@ -89,10 +89,10 @@ nextcloud/redis/
 open-telemetry/data/
 openwebui/data/
 pi-hole/etc-pihole/
-prometheus/data/
 ezbookkeeping/data/
 ezbookkeeping/log/
 ezbookkeeping/storage/
+prometheus/data/
 searxng/config/
 searxng/data/
 searxng/valkey/
@@ -156,8 +156,6 @@ wger/static/
 !n8n/scripts/
 !n8n/scripts/package.json
 !n8n/scripts/package-lock.json
-!wger/config/
-!wger/config/nginx.conf
 !n8n/scripts/piraeus-ezbookkeeping.cjs
 !n8n/scripts/lib/
 !n8n/scripts/lib/piraeus-statement.cjs
@@ -166,6 +164,8 @@ wger/static/
 !n8n/workflows/piraeus-ezbookkeeping-import.json
 !n8n/workflows/piraeus-ezbookkeeping-all-time.json
 !n8n/workflows/piraeus-ezbookkeeping-insert.json
+!wger/config/
+!wger/config/nginx.conf
 !wger/powersync/
 !wger/powersync/powersync.yaml
 !wger/powersync/sync_rules.yaml
