@@ -22,6 +22,7 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [Maps](maps/README.md) | Greece-only Valhalla routing and lean Pelias search, no web page (backend for Cardinal / Murena Maps search and directions) | `maps.${DOMAIN}` | Home |
 | [n8n](n8n/README.md) | Workflow automation | `n8n.${DOMAIN}` | Automation |
 | [Nextcloud](nextcloud/README.md) | File sync and collaboration | `nextcloud.${DOMAIN}` | Cloud |
+| [ezBookkeeping](ezbookkeeping/README.md) | Manual-entry personal finance tracker with MCP | `ezbookkeeping.${DOMAIN}` | Home |
 | [Node Exporter](node-exporter/README.md) | Host metrics for Prometheus | Private only | Not listed |
 | [OpenTelemetry Collector](open-telemetry/README.md) | Docker log collection and OTLP ingestion | Private only | Not listed |
 | [Pi-hole](pi-hole/README.md) | Network-wide DNS filtering | `pihole.${DOMAIN}` | Management |

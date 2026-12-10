@@ -31,6 +31,7 @@
 !docker-state-exporter/
 !databases/
 !excalidraw/
+!ezbookkeeping/
 !grafana/
 !hermes/
 !homepage/
@@ -88,6 +89,9 @@ open-telemetry/data/
 openwebui/data/
 pi-hole/etc-pihole/
 prometheus/data/
+ezbookkeeping/data/
+ezbookkeeping/log/
+ezbookkeeping/storage/
 searxng/config/
 searxng/data/
 searxng/valkey/
