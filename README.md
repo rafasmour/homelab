@@ -13,8 +13,7 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [Excalidraw](excalidraw/README.md) | Local-first whiteboarding | `excalidraw.${DOMAIN}` | Knowledge |
 | [Web search MCP](web-search/README.md) | SearXNG-backed crawl-to-markdown MCP for Hermes | Private only | Not listed |
 | [Grafana](grafana/README.md) | Dashboards for metrics and logs | `grafana.${DOMAIN}` | Monitoring |
-| [Hermes](hermes/README.md) | OpenAI-compatible API for the Hermes agent profiles (`hermes.${DOMAIN}/v1`), the browser-hosted Hermes Desktop at the hostname root, the web dashboard, and the relay for the Hermes-Relay Android app | `hermes.${DOMAIN}`, `hermes-api.${DOMAIN}`, `hermes-dash.${DOMAIN}`, `hermes-relay.${DOMAIN}` | AI |
-| [Hindsight](hindsight/README.md) | Shared long-term agent memory for the Hermes profiles (internal API only, no internet; embeddings on llama-classifier, retain/reflect on llama-server) | Private only | Not listed |
+| [Hermes](hermes/README.md) | Hermes agent on upstream defaults (default profile only, terminal and file tools with the Docker socket and the repository mounted): OpenAI-compatible API (`hermes.${DOMAIN}/v1`), the browser-hosted Hermes Desktop at the hostname root, the web dashboard, and the relay for the Hermes-Relay Android app | `hermes.${DOMAIN}`, `hermes-api.${DOMAIN}`, `hermes-dash.${DOMAIN}`, `hermes-relay.${DOMAIN}` | AI |
 | [Homepage](homepage/README.md) | Homelab service dashboard | `${DOMAIN}` | Monitoring |
 | [Immich](immich/README.md) | Photo and video backup | `immich.${DOMAIN}` | Photos |
 | [llama.cpp](llama-cpp/README.md) | ROCm model router with an OpenAI-compatible API, plus a Hugging Face GGUF download UI | `ai.${DOMAIN}`, `models.${DOMAIN}` | AI |
@@ -105,8 +104,8 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   talks to the llama.cpp router through `docker exec llama-server curl` with
   the container's own key.
 - `scripts/production-model.sh [status|switch MODEL] [--dry-run]` moves the
-  production model (router preset flags, the model variables in the hermes and
-  hindsight `.env` files) and recreates the affected containers.
+  production model (router preset flags, the model variables in the hermes
+  `.env` file) and recreates the affected containers.
 - `scripts/install-cli.sh [--uninstall] [--dry-run]` symlinks every `bin/*`
   command (`lab`, `sandbox`) and agent-sandbox's own commands
   (`agent-sandbox`, `pi-sandbox`, `hermes-sandbox`, from `AGENT_SANDBOX_DIR`,

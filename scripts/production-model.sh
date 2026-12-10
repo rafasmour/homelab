@@ -14,10 +14,9 @@
 #        hermes/.env      HERMES_MODEL, HERMES_CONTEXT_LENGTH (ctx-size / parallel, or
 #                         64k with kv-unified-per-slot), HERMES_SESSION_CONTEXT_LENGTH
 #                         (kv-unified-per-slot, else the same per-slot size)
-#        hindsight/.env   HINDSIGHT_LLM_MODEL
 #   3. reloads the router presets, unloads the old model, loads the new one;
-#   4. docker compose up -d --no-deps for hermes and hindsight,
-#      recreating those whose environment changed (Hermes'
+#   4. docker compose up -d --no-deps for hermes,
+#      recreating it if its environment changed (Hermes'
 #      start.sh rewrites every profile's model and context from the env);
 #
 # Slot claims (unchanged by a switch, need >= 3 slots): 0 = primed ai-assistant
@@ -84,7 +83,6 @@ show_status() {
   printf '%-34s %s\n' "hermes/.env HERMES_MODEL" "$(env_get "$ROOT/hermes/.env" HERMES_MODEL)"
   printf '%-34s %s\n' "hermes/.env HERMES_CONTEXT_LENGTH" "$(env_get "$ROOT/hermes/.env" HERMES_CONTEXT_LENGTH)"
   printf '%-34s %s\n' "hermes/.env HERMES_SESSION_CONTEXT" "$(env_get "$ROOT/hermes/.env" HERMES_SESSION_CONTEXT_LENGTH)"
-  printf '%-34s %s\n' "hindsight/.env HINDSIGHT_LLM_MODEL" "$(env_get "$ROOT/hindsight/.env" HINDSIGHT_LLM_MODEL)"
   printf '%-34s %s\n' "router loaded now" "$("$ROUTER" loaded 2>/dev/null | paste -sd, - || echo '?')"
 }
 
@@ -116,8 +114,8 @@ fi
 
 echo "Switch production model: ${OLD:-none} -> $TARGET ($PAR slots; sessions $SESSION_CTX, others $PER_SLOT tokens)"
 if [ "$DRY" = 1 ]; then
-  echo "dry run: would edit router-config.ini, hermes/hindsight .env, reload the router and"
-  [ "$RESTART" = 1 ] && echo "         run docker compose up -d in hermes, hindsight"
+  echo "dry run: would edit router-config.ini, hermes .env, reload the router and"
+  [ "$RESTART" = 1 ] && echo "         run docker compose up -d in hermes"
   exit 0
 fi
 [ "$OLD" != "$TARGET" ] || echo "(already the production preset; re-applying env and restarts)"
@@ -154,7 +152,6 @@ set_env() {  # FILE KEY VALUE
 set_env "$ROOT/hermes/.env" HERMES_MODEL "$TARGET"
 set_env "$ROOT/hermes/.env" HERMES_CONTEXT_LENGTH "$PER_SLOT"
 set_env "$ROOT/hermes/.env" HERMES_SESSION_CONTEXT_LENGTH "$SESSION_CTX"
-set_env "$ROOT/hindsight/.env" HINDSIGHT_LLM_MODEL "$TARGET"
 
 # 3. router
 "$ROUTER" reload
@@ -165,13 +162,13 @@ if [ -n "$OLD" ] && [ "$OLD" != "$TARGET" ]; then "$ROUTER" unload "$OLD"; sleep
 # 4. containers
 if [ "$RESTART" = 1 ]; then
   # Only the services that read these variables; --no-deps leaves the rest alone.
-  for pair in hermes:api hindsight:hindsight; do
+  for pair in hermes:api; do
     stack="${pair%%:*}"; svc="${pair#*:}"
     echo "== $stack: docker compose up -d --no-deps $svc"
     (cd "$ROOT/$stack" && docker compose up -d --no-deps "$svc" 2>&1 | grep -E "Recreat|Start|Running|Error" || true)
   done
 else
-  echo "--no-restart: run docker compose up -d in hermes and hindsight to apply the env"
+  echo "--no-restart: run docker compose up -d in hermes to apply the env"
 fi
 
 echo; show_status

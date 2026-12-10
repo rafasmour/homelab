@@ -83,7 +83,6 @@ C MYSQL_ROOT_PASSWORD   gen hex:32 ""
 C MYSQL_PASSWORD        gen hex:32 ""
 C POSTGRES_PASSWORD     gen hex:24 ""     # embedded in database URLs: hex only
 C POWERSYNC_STORAGE_PASSWORD gen hex:24 ""
-C HINDSIGHT_DB_PASSWORD gen hex:24 ""      # embedded in a database URL: hex only
 C N8N_ENCRYPTION_KEY    gen hex:32 ""
 C WEBUI_SECRET_KEY      gen hex:32 ""
 C AUTH_SECRET           gen hex:32 ""
