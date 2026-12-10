@@ -1,6 +1,7 @@
 # llama-swap
 
-One OpenAI-compatible address, `http://llama-swap:8080/v1` on the `webgateway` network, for engines that
+One OpenAI-compatible address, `https://ai.<DOMAIN>/v1` (or `http://llama-swap:8080/v1` on the `webgateway`
+network), for engines that
 cannot share the RX 7900 XT (one at a time):
 
 | Entry | Engine | Container | Names |
@@ -40,7 +41,7 @@ Strata's model files (trunk view, pack, expert profile, MTP runtime) must exist 
 ## Security and limits
 
 - The container mounts `/var/run/docker.sock`: root-equivalent control of the host's Docker.
-- Every path except
+- Traefik publishes it at `https://ai.<DOMAIN>` (it took the route over from `llama-server`). Every path except
   `/health` needs the shared `LLAMA_API_KEY`, the `/ui` dashboard and `/upstream/<model>/...` included; llama-swap checks
   it and the engines check it again. `/upstream/llama-cpp/models...` reaches the llama.cpp router's download API.
 - While Strata holds the GPU, `llama-server` is stopped: clients that call it directly (models UI, Hindsight's

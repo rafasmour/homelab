@@ -42,21 +42,10 @@ services:
       # a command-line value would override every preset, including the
       # always-warm Hermes model.
     restart: unless-stopped
+    # No Traefik route: ai.${DOMAIN} goes to llama-swap (../llama-swap), which starts and stops this
+    # container and proxies to it. Clients on webgateway can still call http://llama-server:8080 while it runs.
     networks:
       - webgateway
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=webgateway
-      - traefik.http.routers.llama-server.rule=Host(`ai.${DOMAIN}`)
-      - traefik.http.routers.llama-server.entrypoints=websecure
-      - traefik.http.routers.llama-server.tls=true
-      - "traefik.http.services.llama-server.loadbalancer.server.scheme=http"
-      - "traefik.http.services.llama-server.loadbalancer.server.port=8080"
-      - homepage.group=AI
-      - homepage.name=llama.cpp
-      - homepage.icon=mdi-brain
-      - homepage.href=https://ai.${DOMAIN}
-      - homepage.description=OpenAI-compatible local language model server.
 
   # One-off access to the other llama.cpp tools (llama-cli, llama-bench,
   # llama-quantize, ...) from the same image, without Traefik labels:

@@ -6,8 +6,11 @@ an OpenAI-compatible model router. Models are selected by the alias defined in
 
 The image builds llama.cpp with the ROCm/HIP backend for an RDNA3 AMD GPU
 (`gfx1100`, RX 7900 XT/XTX/GRE) with rocWMMA flash attention, using
-`/dev/kfd` and `/dev/dri`. Traefik publishes the API at
-`https://ai.<DOMAIN>`; port 8080 is not published directly on the host.
+`/dev/kfd` and `/dev/dri`. The container has no Traefik route of its own:
+`https://ai.<DOMAIN>` belongs to [llama-swap](../llama-swap/README.md), which
+starts and stops this container and proxies to it. Port 8080 is not published
+on the host; on `webgateway` the router is `http://llama-server:8080` while it
+runs.
 
 ## Requirements
 
@@ -35,7 +38,7 @@ the build and router behavior:
 
 | Variable | Purpose |
 | --- | --- |
-| `DOMAIN` | Creates the Traefik host rule `ai.<DOMAIN>` |
+| `DOMAIN` | Host of the model-download UI, `models.<DOMAIN>` (`ai.<DOMAIN>` is llama-swap's) |
 | `MAX_JOBS` | Parallel jobs used while compiling llama.cpp; empty uses every CPU thread, set a number if the build runs out of RAM |
 | `MAX_MODELS` | Maximum number of loaded router models; use `1` on memory-constrained hosts |
 | `LLAMA_REPO` | Git repository to build llama.cpp from; defaults to upstream `ggml-org/llama.cpp` |
@@ -61,7 +64,7 @@ separate `-mtp` and `-dflash2` aliases. Ornith 1.5 9B and Qwen3.5-9B have
 `-mtp` (built-in MTP layer) and `-dflash` (DFlash drafter) aliases too, and
 `ocr-xiaomi-0` is the OCR preset for paperless-gpt. The router lists aliases
 alphabetically in `/v1/models`, not in file order, so clients should name the
-model explicitly; Hermes uses `qwen-3.6-35b-a3b`. The container runs as a
+model explicitly (llama-swap does this for its clients; Qwen4 runs only on Strata). The container runs as a
 non-root user, so model files must be readable by it. GGUF files and the
 active `router-config.ini` are ignored by Git.
 
@@ -157,16 +160,16 @@ total throughput.
 
 ## Pull and delete models through the router API
 
-The router manages downloads itself (Ollama-style), and every request except `/health` needs `Authorization: Bearer $LLAMA_API_KEY`:
+The router manages downloads itself (Ollama-style), and every request except `/health` needs `Authorization: Bearer $LLAMA_API_KEY`. From outside, reach it through llama-swap's pass-through path `https://ai.$DOMAIN/upstream/llama-cpp/...`; that request starts `llama-server` and **stops Strata** if Strata holds the GPU:
 
 ```bash
 H="Authorization: Bearer $LLAMA_API_KEY"   # from llama-cpp/.env; also OPENAI_API_KEY in openwebui/.env
 # pull (background download incl. mmproj / MTP / DFlash sidecars and a repo preset.ini)
-curl -X POST https://ai.$DOMAIN/models -H "$H" -H 'Content-Type: application/json' \
+curl -X POST https://ai.$DOMAIN/upstream/llama-cpp/models -H "$H" -H 'Content-Type: application/json' \
   -d '{"model":"ggml-org/gemma-3-270m-it-GGUF:Q8_0"}'
-curl -N https://ai.$DOMAIN/models/sse -H "$H"            # live download/load progress
-curl https://ai.$DOMAIN/models -H "$H"                   # list: source preset|cache, status, can_remove
-curl -X DELETE "https://ai.$DOMAIN/models?model=ggml-org/gemma-3-270m-it-GGUF:Q8_0" -H "$H"
+curl -N https://ai.$DOMAIN/upstream/llama-cpp/models/sse -H "$H"            # live download/load progress
+curl https://ai.$DOMAIN/upstream/llama-cpp/models -H "$H"                   # list: source preset|cache, status, can_remove
+curl -X DELETE "https://ai.$DOMAIN/upstream/llama-cpp/models?model=ggml-org/gemma-3-270m-it-GGUF:Q8_0" -H "$H"
 ```
 
 - Downloads go to `models/cache` (`LLAMA_CACHE`, owned by the container user 999) and appear without a restart as `source: cache`.
@@ -246,7 +249,9 @@ docker compose config
 
 ## Use the API
 
-List the configured models:
+Requests go through llama-swap at `https://ai.<DOMAIN>`; a model name that
+belongs to llama.cpp makes llama-swap start this router (stopping Strata first).
+List the models of both engines:
 
 ```bash
 curl https://ai.example.com/v1/models -H "Authorization: Bearer $LLAMA_API_KEY"
@@ -276,7 +281,7 @@ also allows pulling and deleting models.
 The image contains every llama.cpp binary (`llama-cli`, `llama-bench`,
 `llama-quantize`, `llama-perplexity`, `llama-gguf-split`, ...). `llama-server`
 remains the entrypoint of the `llama-cpp` service, so the router keeps running
-behind Traefik unchanged.
+behind llama-swap unchanged.
 
 The `llama-tools` service (Compose profile `tools`) runs the same image as a
 one-off container with GPU access and `/models` mounted, but without Traefik
@@ -300,7 +305,8 @@ After changing `models/router-config.ini` or replacing a model, refresh the
 router's model list without restarting the container:
 
 ```bash
-curl -fsS 'https://ai.example.com/models?reload=1'
+curl -fsS 'https://ai.example.com/upstream/llama-cpp/models?reload=1' \
+  -H "Authorization: Bearer $LLAMA_API_KEY"   # through llama-swap: starts the router if needed
 ```
 
 Replace `example.com` with the configured domain. Use the router endpoint

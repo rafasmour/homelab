@@ -1,6 +1,7 @@
 # One OpenAI-compatible address for both engines: llama.cpp (the llama-cpp stack's router, all its presets)
 # and Strata (../strata). The GPU fits one of them at a time, so llama-swap stops one before starting the
-# other (one group, swap + exclusive). Clients: http://llama-swap:8080/v1 on the webgateway network.
+# other (one group, swap + exclusive). Clients: https://ai.${DOMAIN}/v1 (Traefik) or
+# http://llama-swap:8080/v1 on the webgateway network.
 services:
   llama-swap:
     build:
@@ -32,6 +33,19 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    labels:
+      # The public AI endpoint (it replaced llama-server's route). Everything except /health needs the API key.
+      traefik.enable: "true"
+      traefik.docker.network: webgateway
+      traefik.http.routers.llama-swap.rule: "Host(`ai.${DOMAIN:?Set DOMAIN in .env}`)"
+      traefik.http.routers.llama-swap.entrypoints: websecure
+      traefik.http.routers.llama-swap.tls.certresolver: myresolver
+      traefik.http.services.llama-swap.loadbalancer.server.port: "8080"
+      homepage.group: AI
+      homepage.name: llama-swap
+      homepage.icon: mdi-brain
+      homepage.href: "https://ai.${DOMAIN}"
+      homepage.description: OpenAI-compatible endpoint for llama.cpp and Strata (Qwen4).
 
 networks:
   webgateway:
