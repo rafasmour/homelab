@@ -63,11 +63,15 @@ services:
     container_name: mariadb
     image: mariadb:${MARIADB_VERSION:-lts}
     restart: unless-stopped
+    # max_connections=300: a 245-event CalDAV PUT burst (n8n gcal-sync) hit
+    # error 1040 at the old limit of 60 (Max_used_connections peaked at 61).
+    # 300 covers the worst-case burst + baseline; mem_limit raised 512m->1g
+    # so ~300 connections (+128M buffer pool) fit with real headroom.
     command:
       - --transaction-isolation=READ-COMMITTED
       - --binlog-format=ROW
       - --innodb-buffer-pool-size=128M
-      - --max-connections=60
+      - --max-connections=300
       - --performance-schema=OFF
     environment:
       MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD in .env}"
@@ -75,7 +79,7 @@ services:
       - ./mariadb:/var/lib/mysql
     networks:
       - databases
-    mem_limit: ${MARIADB_MEM_LIMIT:-512m}
+    mem_limit: ${MARIADB_MEM_LIMIT:-1g}
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
