@@ -44,12 +44,8 @@ services:
     restart: unless-stopped
     networks:
       - webgateway
-      # Internal-only network for the Hermes coding sandboxes; reach the router
-      # there as http://llama-cpp:8080 (the Compose service name).
-      - hermes-llm
     labels:
       - traefik.enable=true
-      # Two networks: tell Traefik to use webgateway, not the internal hermes-llm.
       - traefik.docker.network=webgateway
       - traefik.http.routers.llama-server.rule=Host(`ai.${DOMAIN}`)
       - traefik.http.routers.llama-server.entrypoints=websecure
@@ -81,7 +77,7 @@ services:
     volumes:
       - ./models:/models
     networks:
-      - backend
+      - webgateway
 
   # Web UI to search Hugging Face for GGUF quants and pull/delete them through
   # the router's model API (POST/GET/DELETE /models, /models/sse). The API key
@@ -120,11 +116,6 @@ services:
       homepage.description: Search Hugging Face for GGUF quants and pull or delete llama.cpp router models.
 
 networks:
-  backend:
-  # Internal (no internet egress) network shared with the Hermes coding sandboxes.
-  hermes-llm:
-    name: hermes-llm
-    internal: true
   webgateway:
     external: true
     name: webgateway
