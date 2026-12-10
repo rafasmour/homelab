@@ -107,6 +107,8 @@ C N8N_API_KEY           token "" "n8n: Settings > n8n API > Create an API key (f
 C NEXTCLOUD_TALK_APP_PASSWORD token "" "grafana: app password of the Nextcloud user grafana: docker exec -u www-data nextcloud php occ user:auth-tokens:add grafana"
 C NEXTCLOUD_MCP_APP_PASSWORD token "" "Nextcloud, signed in as the MCP user: Settings > Security > Devices & sessions > Create new app password"
 C UPTIME_KUMA_API_KEY   token "" "Uptime Kuma: Settings > Security > API Keys"
+C EZBOOKKEEPING_API_TOKEN token "" "ezBookkeeping: User Settings > Security > Generate Token > API Token, signed in as the owner (n8n Piraeus import)"
+C PIRAEUS_ZIP_PASSWORD  token "" "Piraeus Bank: password of the e-statement zip (n8n Piraeus import)"
 C EZBOOKKEEPING_MCP_TOKEN tokenopt "" "ezBookkeeping: User Settings > Security > Generate Token (MCP), signed in as the owner"
 C WGER_API_KEY          token "" "wger: Settings > API key of the owner account"
 C ADMIN_TOKEN           token "" "Vaultwarden Argon2 hash: docker run --rm -it vaultwarden/server:latest /vaultwarden hash"

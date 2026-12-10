@@ -1,0 +1,174 @@
+{
+  "id": "piraeus-ezbookkeeping-import",
+  "name": "Piraeus statements – daily",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "Select a Gmail OAuth2 credential on both Gmail nodes, then activate. Needs the insert sub-workflow, PIRAEUS_ZIP_PASSWORD and EZBOOKKEEPING_API_TOKEN (n8n/README.md).",
+        "height": 180,
+        "width": 400
+      },
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -200
+      ],
+      "id": "c11801a9-b968-5002-99f5-28440f748f79"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "hour": 2
+            }
+          ]
+        },
+        "filters": {
+          "q": "has:attachment filename:zip subject:\"Account Statement\" newer_than:2d"
+        }
+      },
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        80
+      ],
+      "id": "b2c04ec8-d8f8-5620-a24e-8fd8792d4358"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}",
+        "simple": false,
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "name": "Get a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        80
+      ],
+      "webhookId": "c8a3e5f7-4d6b-4c29-8a3b-5e7f9b1d3c43",
+      "id": "fb302532-dfa5-531e-b0aa-2a276993352e"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/tmp/piraeus-{{ $json.id }}.zip",
+        "dataPropertyName": "={{ Object.keys($binary).find(k => ($binary[k].fileName || '').toLowerCase().endsWith('.zip')) || 'attachment_0' }}",
+        "options": {}
+      },
+      "name": "Save zip",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        672,
+        80
+      ],
+      "id": "98b6094f-e4a8-5c10-bf85-62a24dfa216e"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "fileName",
+              "renameField": true,
+              "outputFieldName": "zipPaths"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Collect zip paths",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        880,
+        80
+      ],
+      "id": "ca341aee-6cc0-5b75-bfb6-64b7cd89665f"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "piraeus-ezbookkeeping-insert",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "name": "Insert into ezBookkeeping",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1088,
+        80
+      ],
+      "id": "39f830db-ad74-5e39-8e65-6beadfab8308"
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message": {
+      "main": [
+        [
+          {
+            "node": "Save zip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save zip": {
+      "main": [
+        [
+          {
+            "node": "Collect zip paths",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect zip paths": {
+      "main": [
+        [
+          {
+            "node": "Insert into ezBookkeeping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "pinData": {}
+}

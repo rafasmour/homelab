@@ -1,0 +1,166 @@
+{
+  "id": "piraeus-ezbookkeeping-all-time",
+  "name": "Piraeus statements – all time (setup)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "Run by hand once (Execute workflow) to import every statement mail in Gmail. Safe to re-run: lines already in ezBookkeeping are skipped. Select the Gmail credential first. The search matches the bank's \"Εlectronic Account Statement\" mails (and forwards of them).",
+        "height": 200,
+        "width": 400
+      },
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -220
+      ],
+      "id": "665f1006-e163-5dc5-834a-dc6423c7dac1"
+    },
+    {
+      "parameters": {},
+      "name": "Run once by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        80
+      ],
+      "id": "494235ef-94f5-5757-bda4-3210b307e310"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "simple": false,
+        "filters": {
+          "q": "has:attachment filename:zip subject:\"Account Statement\""
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "name": "Get all statement mails",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        80
+      ],
+      "webhookId": "0f6f1b8e-2d7a-4c3e-9b21-7a4d5c6e8f90",
+      "id": "5ddfa406-ee3c-58e9-96d1-ddda9364168d"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/tmp/piraeus-{{ $json.id }}.zip",
+        "dataPropertyName": "={{ Object.keys($binary).find(k => ($binary[k].fileName || '').toLowerCase().endsWith('.zip')) || 'attachment_0' }}",
+        "options": {}
+      },
+      "name": "Save zip",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        672,
+        80
+      ],
+      "id": "60693a50-60d1-5a0f-be24-54f1483c4079"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "fileName",
+              "renameField": true,
+              "outputFieldName": "zipPaths"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Collect zip paths",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        880,
+        80
+      ],
+      "id": "cebee7a3-869d-520d-9cb9-3dc0a68be4b0"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "piraeus-ezbookkeeping-insert",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "name": "Insert into ezBookkeeping",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1088,
+        80
+      ],
+      "id": "4ee0fc9a-eea3-5aff-8b0e-95181ae4dd55"
+    }
+  ],
+  "connections": {
+    "Run once by hand": {
+      "main": [
+        [
+          {
+            "node": "Get all statement mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all statement mails": {
+      "main": [
+        [
+          {
+            "node": "Save zip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save zip": {
+      "main": [
+        [
+          {
+            "node": "Collect zip paths",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect zip paths": {
+      "main": [
+        [
+          {
+            "node": "Insert into ezBookkeeping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "pinData": {}
+}

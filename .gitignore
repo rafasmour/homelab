@@ -156,6 +156,14 @@ wger/static/
 !n8n/scripts/package-lock.json
 !wger/config/
 !wger/config/nginx.conf
+!n8n/scripts/piraeus-ezbookkeeping.cjs
+!n8n/scripts/lib/
+!n8n/scripts/lib/piraeus-statement.cjs
+!n8n/scripts/lib/ezbookkeeping.cjs
+!n8n/workflows/
+!n8n/workflows/piraeus-ezbookkeeping-import.json
+!n8n/workflows/piraeus-ezbookkeeping-all-time.json
+!n8n/workflows/piraeus-ezbookkeeping-insert.json
 !wger/powersync/
 !wger/powersync/powersync.yaml
 !wger/powersync/sync_rules.yaml

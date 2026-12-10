@@ -24,6 +24,12 @@ services:
       N8N_ENCRYPTION_KEY: "${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}"
       GENERIC_TIMEZONE: "${TZ:-Europe/Athens}"
       TZ: "${TZ:-Europe/Athens}"
+      # Piraeus statement import (workflows/piraeus-ezbookkeeping-import.json).
+      PIRAEUS_ZIP_PASSWORD: "${PIRAEUS_ZIP_PASSWORD:-}"
+      EZBOOKKEEPING_API_TOKEN: "${EZBOOKKEEPING_API_TOKEN:-}"
+      PIRAEUS_EZBOOKKEEPING_ACCOUNT: "${PIRAEUS_EZBOOKKEEPING_ACCOUNT:-Piraeus}"
+      PIRAEUS_EZBOOKKEEPING_EXPENSE_CATEGORY: "${PIRAEUS_EZBOOKKEEPING_EXPENSE_CATEGORY:-Other Expense}"
+      PIRAEUS_EZBOOKKEEPING_INCOME_CATEGORY: "${PIRAEUS_EZBOOKKEEPING_INCOME_CATEGORY:-Other Income}"
       NODES_EXCLUDE: '["n8n-nodes-base.localFileTrigger"]'
       N8N_RESTRICT_FILE_ACCESS_TO: /tmp;~/.n8n-files
       # Privacy: no usage telemetry, onboarding survey or cloud AI (version checks and templates stay on).
@@ -32,6 +38,8 @@ services:
       N8N_AI_ENABLED: "false"
     volumes:
       - ./data:/home/node/.n8n
+      - ./scripts/piraeus-ezbookkeeping.cjs:/scripts/piraeus-ezbookkeeping.cjs:ro
+      - ./scripts/lib:/scripts/lib:ro
     networks:
       - backend
       - mcp
