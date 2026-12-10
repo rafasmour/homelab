@@ -1,0 +1,37 @@
+services:
+  pushgateway:
+    container_name: pushgateway
+    image: prom/pushgateway:${PUSHGATEWAY_VERSION:-latest}
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    command:
+      - --persistence.file=/data/metrics
+      - --persistence.interval=1m
+    volumes:
+      - ./data:/data
+    networks:
+      - webgateway
+    labels:
+      kuma.pushgateway.docker.name: "pushgateway"
+      kuma.pushgateway.docker.docker_host_name: local-docker-host
+      kuma.pushgateway.docker.docker_container: pushgateway
+      traefik.enable: "true"
+      traefik.docker.network: webgateway
+      traefik.http.routers.pushgateway.rule: "Host(`pushgateway.${DOMAIN:?Set DOMAIN in .env}`)"
+      traefik.http.routers.pushgateway.entrypoints: websecure
+      traefik.http.routers.pushgateway.tls.certresolver: myresolver
+      traefik.http.routers.pushgateway.middlewares: pushgateway-auth
+      # Pushgateway has no authentication of its own; external pushes go through
+      # Traefik basic auth. Prometheus scrapes pushgateway:9091 over webgateway.
+      traefik.http.middlewares.pushgateway-auth.basicauth.users: "${PUSHGATEWAY_BASIC_AUTH:?Set PUSHGATEWAY_BASIC_AUTH in .env}"
+      traefik.http.services.pushgateway.loadbalancer.server.port: "9091"
+      homepage.group: Monitoring
+      homepage.name: Pushgateway
+      homepage.icon: prometheus
+      homepage.href: "https://pushgateway.${DOMAIN}"
+      homepage.description: Receives metrics pushed by batch jobs and devices.
+
+networks:
+  webgateway:
+    external: true
+    name: webgateway

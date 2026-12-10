@@ -27,3 +27,11 @@ scrape_configs:
     static_configs:
       - targets:
           - uptime-kuma:3001
+
+  # Metrics pushed by devices/batch jobs (e.g. the phone's nightly Immich
+  # backup check). honor_labels keeps the pushed job/instance labels.
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets:
+          - pushgateway:9091

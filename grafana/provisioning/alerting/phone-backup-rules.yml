@@ -1,0 +1,136 @@
+# Phone media backup alerts (Grafana-managed). The phone's nightly Termux job
+# uploads photos/videos with the Immich CLI, verifies every file's SHA-1 with
+# Immich's bulk-upload-check API, and pushes counts/timestamps to Pushgateway
+# (job="phone_media_backup"). Notifications follow the root policy (Nextcloud
+# Talk, see notifications.yml).
+apiVersion: 1
+groups:
+- orgId: 1
+  name: Phone backup
+  folder: Homelab alerts
+  interval: 5m
+  rules:
+  - uid: phone-media-missing-in-immich
+    title: Phone media missing from Immich
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: max(phone_media_backup_missing_files)
+        instant: true
+        range: false
+        datasource:
+          type: prometheus
+          uid: prometheus
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 0s
+    labels:
+      severity: warning
+    annotations:
+      summary: '{{ humanize $values.A.Value }} photos/videos on the phone are still not in Immich after the nightly upload (checked by SHA-1).'
+  - uid: phone-media-backup-failed
+    title: Phone media backup failed
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: count((phone_media_backup_upload_exit_code > 0) or (phone_media_backup_check_ok == 0))
+        instant: true
+        range: false
+        datasource:
+          type: prometheus
+          uid: prometheus
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 0s
+    labels:
+      severity: warning
+    annotations:
+      summary: The phone's last Immich upload or hash check failed; see ~/.cache/phone-media-backup.log on the phone.
+  - uid: phone-media-backup-stale
+    title: Phone media backup not running
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: (time() - max(phone_media_backup_last_success_timestamp_seconds)) / 3600
+        instant: true
+        range: false
+        datasource:
+          type: prometheus
+          uid: prometheus
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 36
+    # No data means the phone has never reported (or Pushgateway lost it).
+    noDataState: Alerting
+    execErrState: Error
+    for: 30m
+    labels:
+      severity: critical
+    annotations:
+      summary: 'No successful phone backup for {{ if $values.A }}{{ humanize $values.A.Value }} hours{{ else }}ever (no data){{ end }}; Termux on the phone is probably killed or offline.'

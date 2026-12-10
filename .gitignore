@@ -50,6 +50,7 @@
 !openwebui/
 !pi-hole/
 !prometheus/
+!pushgateway/
 !searxng/
 !uptime-kuma/
 !vaultwarden/
@@ -117,6 +118,7 @@ wger/static/
 !grafana/provisioning/alerting/
 !grafana/provisioning/alerting/notifications.yml
 !grafana/provisioning/alerting/homelab-rules.yml
+!grafana/provisioning/alerting/phone-backup-rules.yml
 !open-telemetry/otel-collector-config.yml
 !homepage/config/
 !homepage/config/docker.yaml
