@@ -29,6 +29,7 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [Pi-hole](pi-hole/README.md) | Network-wide DNS filtering | `pihole.${DOMAIN}` | Management |
 | [Prometheus](prometheus/README.md) | Metrics collection and querying | `prometheus.${DOMAIN}` | Monitoring |
 | [Pushgateway](pushgateway/README.md) | Receives metrics pushed by the phone and batch jobs | `pushgateway.${DOMAIN}` | Monitoring |
+| [Reactive Resume](reactive-resume/README.md) | Resume builder | `reactive-resume.${DOMAIN}` | Home |
 | [SearXNG](searxng/README.md) | Privacy-respecting metasearch | `searxng.${DOMAIN}` | Search |
 | [Uptime Kuma](uptime-kuma/README.md) | Uptime monitoring with AutoKuma discovery | `uptime-kuma.${DOMAIN}` | Monitoring |
 | [Vaultwarden](vaultwarden/README.md) | Bitwarden-compatible password management | `vaultwarden.${DOMAIN}` | Security |

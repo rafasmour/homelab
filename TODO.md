@@ -29,6 +29,7 @@ Use this checklist for a fresh installation. Complete the shared prerequisites b
 
 - [X] [Excalidraw](excalidraw/README.md): deploy the client and add upstream authentication if the route should be private.
 - [X] [Nextcloud](nextcloud/README.md): configure database credentials, complete the browser setup wizard, and configure backups.
+- [ ] [Reactive Resume](reactive-resume/README.md): create the owner account, then set `FLAG_DISABLE_SIGNUPS=true` in `reactive-resume/.env`.
 
 ## Development and automation
 

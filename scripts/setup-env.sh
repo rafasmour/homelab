@@ -117,6 +117,7 @@ C NEXTCLOUD_TALK_ROOM_TOKEN value "" "grafana: token of the Nextcloud Talk room 
 C TRUSTED_PROXIES       value "" "webgateway subnet: docker network inspect webgateway --format '{{(index .IPAM.Config 0).Subnet}}'"
 C JWT_PUBLIC_KEY        manual "" "wger: docker compose exec web ./manage.py generate-jwt-keys (paste both lines)"
 C JWT_PRIVATE_KEY       manual "" "wger: docker compose exec web ./manage.py generate-jwt-keys (paste both lines)"
+C DATABASE_URL          manual "" "reactive-resume: derive from POSTGRES_* with a URL-encoded password (see .env.example)"
 
 # Optional or deliberately empty: leave alone.
 C HERMES_TRUSTED_PROXIES skip "" ""  # hermes: webgateway subnet for the Webapp, checked at compose time

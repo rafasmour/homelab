@@ -52,6 +52,7 @@
 !pi-hole/
 !prometheus/
 !pushgateway/
+!reactive-resume/
 !searxng/
 !uptime-kuma/
 !vaultwarden/
@@ -67,6 +68,8 @@
 # intentionally explicit even though the deny-by-default rule above already
 # ignores them.
 **/.env
+**/.env.bak.*
+
 affine/config/
 affine/postgres/
 affine/redis/
@@ -94,6 +97,8 @@ ezbookkeeping/data/
 ezbookkeeping/log/
 ezbookkeeping/storage/
 prometheus/data/
+reactive-resume/data/
+reactive-resume/postgres/
 searxng/config/
 searxng/data/
 searxng/valkey/
