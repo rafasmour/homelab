@@ -30,6 +30,7 @@
 # stack is created. Files inside remain ignored unless allowlisted separately.
 !docker-state-exporter/
 !databases/
+!docling/
 !excalidraw/
 !ezbookkeeping/
 !grafana/

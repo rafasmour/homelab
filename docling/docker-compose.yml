@@ -1,0 +1,27 @@
+services:
+  docling-serve:
+    container_name: docling-serve
+    # CPU-only image: the host GPU (RX 7900 XT, 20 GiB) is resident-occupied by the
+    # Strata assistant model and the ROCm image is not published upstream (~10 GB
+    # local build). Model weights ship inside the image, so nothing is downloaded
+    # at runtime. Pinned release tag, overridable via DOCLING_SERVE_TAG in .env.
+    image: ghcr.io/docling-project/docling-serve-cpu:${DOCLING_SERVE_TAG:-v1.42.0}
+    restart: unless-stopped
+    environment:
+      DOCLING_SERVE_ENABLE_UI: "1"          # web playground at /ui (private network only)
+      DOCLING_SERVE_LOG_FORMAT: json        # structured logs for the OTel/Loki collection
+      OMP_NUM_THREADS: "4"                  # keep CPU parsing polite next to the other stacks
+    mem_limit: 4g
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=5).status == 200 else 1)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    networks:
+      - webgateway
+
+networks:
+  webgateway:
+    external: true
+    name: webgateway
