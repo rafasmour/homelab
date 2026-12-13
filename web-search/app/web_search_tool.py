@@ -58,6 +58,13 @@ class RenderFallback(Protocol):
     def render(self, url: str, timeout: float | None = None) -> FetchResult: ...
 
 
+class OcrFallback(Protocol):
+    """The OCR contract PageReader uses (OcrExtractor, or a stub in tests):
+    extract text from a scanned PDF (no text layer) and return it as a string."""
+
+    def extract_text(self, pdf_bytes: bytes, max_pages: int | None = None) -> str: ...
+
+
 def _pdf_to_text(body: bytes, max_pages: int) -> tuple[str, str]:
     """Extract text from a PDF (first max_pages pages). Returns (metadata title, text)."""
     try:
@@ -100,6 +107,7 @@ class PageReader:
         extractor: ExtractMainContent,
         markdown: HTMLToMarkdown,
         renderer: RenderFallback | None = None,
+        ocr: OcrFallback | None = None,
     ) -> None:
         self._fetcher = fetcher
         self._extractor = extractor
@@ -107,6 +115,10 @@ class PageReader:
         # Headless-render fallback (web-render stack). Only the fetch_url path
         # opts in; web_search excerpts stay on plain fetch. None disables it.
         self._renderer = renderer
+        # OCR fallback for scanned PDFs (no text layer). Only the fetch_url
+        # path opts in; web_search excerpts skip OCR to keep search latency
+        # unaffected. None disables it.
+        self._ocr = ocr
         self._workers = max(1, int(os.environ.get("WEB_SEARCH_FETCH_WORKERS") or "8"))
 
     def read(
@@ -127,9 +139,18 @@ class PageReader:
         ):
             title, body = _pdf_to_text(result.body, _EXCERPT_PDF_PAGES if excerpt else _PDF_MAX_PAGES)
             if not body.strip():
-                raise ValueError(
-                    "PDF has no extractable text (scanned PDFs need OCR or a rendering step)"
-                )
+                if not excerpt and self._ocr is not None:
+                    _LOG.info("PDF has no text layer, trying OCR for %s", url)
+                    try:
+                        body = self._ocr.extract_text(result.body)
+                    except Exception as exc:
+                        raise ValueError(
+                            f"PDF has no text layer and OCR failed: {exc}"
+                        ) from exc
+                if not body.strip():
+                    raise ValueError(
+                        "PDF has no extractable text (scanned PDFs need OCR or a rendering step)"
+                    )
         elif media in _HTML_TYPES or (not media and result.text().lstrip()[:1] == "<"):
             text = result.text()
             parse_cap = _EXCERPT_PARSE_CHARS if excerpt else _FULL_PARSE_CHARS

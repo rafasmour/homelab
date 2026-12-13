@@ -18,9 +18,11 @@ There is no Traefik route and no Homepage entry.
 
 HTML is converted to markdown. `text/plain`, `text/markdown` and JSON are
 returned as-is. PDFs return their extracted text (first ~200 pages, still
-capped at `WEB_FETCH_MAX_CHARS`); images and other binary types return a
-classified error. `fetch_url` and `/fetch` documents are capped at
-`WEB_FETCH_MAX_CHARS` (default 20000); `max_chars` can only lower that cap.
+capped at `WEB_FETCH_MAX_CHARS`); scanned PDFs (no text layer) are OCR'd
+with Tesseract (see [OCR for scanned PDFs](#ocr-for-scanned-pdfs)). Images
+and other binary types return a classified error. `fetch_url` and `/fetch`
+documents are capped at `WEB_FETCH_MAX_CHARS` (default 20000); `max_chars`
+can only lower that cap.
 
 `web_search` returns only excerpts, so a model does not receive a page twice
 when it later calls `fetch_url`. Each result carries the first
@@ -103,6 +105,23 @@ render, so search latency is unaffected. A wall that survives rendering comes
 back classified as blocked, never as content. `WEB_RENDER_ENABLED=false`
 turns the fallback off entirely. See `web-render/README.md` for the renderer
 itself (endpoints, resource ceiling, run/stop).
+
+### OCR for scanned PDFs
+
+Scanned PDFs (no text layer — e.g. the archives.gov Declaration of
+Independence scan) are OCR'd with Tesseract via `fetch_url`. The fallback is
+**gated**: OCR only runs when pypdf finds zero extractable text; text-layer
+PDFs never touch OCR. `web_search` excerpts skip OCR entirely to keep search
+latency unaffected. OCR uses `pdf2image` (poppler) to render pages and
+`pytesseract` (Tesseract) to extract text, with `OCR_LANG=eng+ell` (English
++ Greek) by default. `OCR_MAX_PAGES=20` caps the per-document cost;
+`OCR_TIMEOUT=60` caps the wall-clock time. `OCR_ENABLED=false` disables OCR
+entirely (scanned PDFs return the "no extractable text" error instead). The
+container has a `mem_limit` (default 1g) and `cpus` (default 2) ceiling so
+occasional OCR bursts don't starve the host's ~60 containers. System
+dependencies: `tesseract-ocr`, `tesseract-ocr-eng`, `tesseract-ocr-ell`,
+`poppler-utils` (installed in the Dockerfile). Python dependencies:
+`pytesseract`, `pdf2image` (in `requirements.txt`).
 
 ## Requirements
 

@@ -4,6 +4,7 @@ from app.extract_main import ExtractMainContent, TrafilaturaMainContent
 from app.fetch_headers import CurlRecommendedHeaders, FetchHeaders
 from app.fetch_website import FetchWebsite, HttpxFetchWebsite
 from app.html_to_markdown import HTMLToMarkdown, MarkdownifyHtmlToMarkdown
+from app.ocr import OcrExtractor
 from app.render_client import RenderClient
 from app.search_engine import SearchEngine, SearxngSearchEngine
 from app.url_guard import AllowPrivateGuard, PublicOnlyGuard, UrlGuard
@@ -62,11 +63,30 @@ def _renderer_from_env() -> RenderClient | None:
     raise SystemExit(f"Unknown WEB_RENDER_ENABLED={value!r}; expected true or false")
 
 
+def _ocr_from_env() -> OcrExtractor | None:
+    """OCR extractor for scanned PDFs (no text layer). Gated by OCR_ENABLED;
+    only fetch_url triggers OCR, web_search excerpts skip it entirely."""
+    value = (os.environ.get("OCR_ENABLED") or "true").strip().lower()
+    if value in {"1", "true", "yes"}:
+        return OcrExtractor(
+            languages=os.environ.get("OCR_LANG") or "eng+ell",
+            max_pages=int(os.environ.get("OCR_MAX_PAGES") or "20"),
+            timeout=float(os.environ.get("OCR_TIMEOUT") or "60"),
+        )
+    if value in {"0", "false", "no"}:
+        return None
+    raise SystemExit(f"Unknown OCR_ENABLED={value!r}; expected true or false")
+
+
 def build_from_env() -> WebTools:
     headers = _select("FETCH_HEADERS", "curl_recommended", _HEADERS)()
     fetcher = _select("FETCH_WEBSITE", "httpx", _FETCHERS)(headers, _guard_from_env())
     engine = _select("SEARCH_ENGINE", "searxng", _ENGINES)()
     extractor = _select("EXTRACT_MAIN_CONTENT", "trafilatura", _EXTRACTORS)()
     markdown = _select("HTML_TO_MARKDOWN", "markdownify", _MARKDOWNERS)()
-    reader = PageReader(fetcher, extractor, markdown, renderer=_renderer_from_env())
+    reader = PageReader(
+        fetcher, extractor, markdown,
+        renderer=_renderer_from_env(),
+        ocr=_ocr_from_env(),
+    )
     return WebTools(search=WebSearchTool(engine, reader), fetch=FetchUrlTool(reader))

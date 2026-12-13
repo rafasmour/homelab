@@ -34,8 +34,17 @@ services:
       WEB_RENDER_URL: "${WEB_RENDER_URL:-http://web-render:8080}"
       WEB_RENDER_TOKEN: "${WEB_RENDER_TOKEN:-}"
       WEB_RENDER_TIMEOUT: "${WEB_RENDER_TIMEOUT:-40}"
+      OCR_ENABLED: "${OCR_ENABLED:-true}"
+      OCR_LANG: "${OCR_LANG:-eng+ell}"
+      OCR_MAX_PAGES: "${OCR_MAX_PAGES:-20}"
+      OCR_TIMEOUT: "${OCR_TIMEOUT:-60}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       TZ: "${TZ:-Etc/UTC}"
+    # Resource ceiling: the MCP app is light; OCR (tesseract + poppler) is the
+    # heavy part and only runs for scanned PDFs via fetch_url. 1g/2 CPUs is
+    # enough for occasional OCR without starving the host's ~60 containers.
+    mem_limit: ${WEB_SEARCH_MEM_LIMIT:-1g}
+    cpus: ${WEB_SEARCH_CPU_LIMIT:-2}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/healthz"]
       interval: 30s

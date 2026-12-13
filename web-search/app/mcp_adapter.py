@@ -82,7 +82,8 @@ def _create_mcp(tools: WebTools) -> FastMCP:
         question or is marked complete. It does not search. The result starts
         with "# <title>" and "URL: <final URL>". HTML, plain text, markdown,
         JSON, RSS/Atom feeds and PDFs are supported (PDFs return their text,
-        from the first ~200 pages); images and other binary files are not.
+        from the first ~200 pages; scanned PDFs with no text layer are OCR'd
+        with Tesseract); images and other binary files are not.
         Failures come back as "Could not fetch <url>: <reason>" with the reason
         classified: timed out, blocked by the site, rate-limited (with the
         retry-after time), not found, server error, or too large.
