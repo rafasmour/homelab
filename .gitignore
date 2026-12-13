@@ -56,6 +56,7 @@
 !searxng/
 !uptime-kuma/
 !vaultwarden/
+!web-render/
 !web-search/
 !wger/
 
@@ -164,6 +165,13 @@ wger/static/
 !web-search/app/*.py
 !web-search/tests/
 !web-search/tests/*.py
+!web-render/Dockerfile
+!web-render/.dockerignore
+!web-render/requirements.txt
+!web-render/app/
+!web-render/app/*.py
+!web-render/tests/
+!web-render/tests/*.py
 !n8n/Dockerfile
 !n8n/.dockerignore
 !n8n/scripts/

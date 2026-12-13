@@ -6,13 +6,15 @@ import os
 import re
 import threading
 import time
+from typing import Protocol
 
 from pypdf import PdfReader
 
 from app.extract_main import ExtractMainContent
 from app.feed_to_markdown import NotAFeed, feed_to_markdown
-from app.fetch_website import FetchWebsite
+from app.fetch_website import FetchBlocked, FetchResult, FetchWebsite
 from app.html_to_markdown import HTMLToMarkdown
+from app.js_wall import needs_render, wall_reason
 from app.search_engine import SearchEngine, SearchHit
 
 _HTML_TYPES = {"text/html", "application/xhtml+xml"}
@@ -47,6 +49,13 @@ _EXCERPT_MARKDOWN_CHARS = 50_000
 
 class UnsupportedContent(ValueError):
     pass
+
+
+class RenderFallback(Protocol):
+    """The headless-render contract PageReader uses (RenderClient, or a stub
+    in tests): render one URL and return its rendered HTML as a FetchResult."""
+
+    def render(self, url: str, timeout: float | None = None) -> FetchResult: ...
 
 
 def _pdf_to_text(body: bytes, max_pages: int) -> tuple[str, str]:
@@ -90,16 +99,27 @@ class PageReader:
         fetcher: FetchWebsite,
         extractor: ExtractMainContent,
         markdown: HTMLToMarkdown,
+        renderer: RenderFallback | None = None,
     ) -> None:
         self._fetcher = fetcher
         self._extractor = extractor
         self._markdown = markdown
+        # Headless-render fallback (web-render stack). Only the fetch_url path
+        # opts in; web_search excerpts stay on plain fetch. None disables it.
+        self._renderer = renderer
         self._workers = max(1, int(os.environ.get("WEB_SEARCH_FETCH_WORKERS") or "8"))
 
-    def read(self, url: str, time_budget: float | None = None, excerpt: bool = False) -> Page:
+    def read(
+        self, url: str, time_budget: float | None = None, excerpt: bool = False,
+        allow_render: bool = False,
+    ) -> Page:
         """Fetch and convert url. excerpt=True parses only the start of large
-        pages and skips title extraction (search results already have one)."""
+        pages and skips title extraction (search results already have one).
+        allow_render=True lets detection-gated JS walls fall back to the
+        headless renderer (fetch_url only; never for excerpts)."""
         result = self._fetcher.fetch(url, time_budget)
+        if allow_render and self._renderer is not None:
+            result = self._render_if_needed(result, url)
         media = result.media_type
         if media in _PDF_TYPES or (
             media in ("", "application/octet-stream", "binary/octet-stream")
@@ -135,6 +155,28 @@ class PageReader:
         if not body:
             raise ValueError("empty page")
         return Page(url=result.url, title=title or result.url, markdown=body)
+
+    def _render_if_needed(self, result: FetchResult, url: str) -> FetchResult:
+        """Detection-gated fallback: render only when the plain-fetch result is
+        a JS wall, bot challenge or JS-rendered shell. Normal pages are served
+        by plain fetch and never touch the renderer."""
+        renderer = self._renderer
+        if renderer is None:  # defensive: read() only calls this when it is set
+            return result
+        reason = needs_render(result)
+        if reason is None:
+            _LOG.debug("plain fetch served %s (no JS wall)", url)
+            return result
+        _LOG.info("render fallback for %s (%s)", url, reason)
+        rendered = renderer.render(url)
+        # Re-check marker phrases only: a rendered JS page is still
+        # script-heavy, so density would misfire on successful renders.
+        still = wall_reason(rendered)
+        if still:
+            raise FetchBlocked(
+                f"blocked by anti-bot: {url} kept its {still!r} wall after headless rendering"
+            )
+        return rendered
 
     def read_many(
         self, urls: list[str], deadline: float | None = None, excerpt: bool = False
@@ -250,7 +292,9 @@ class FetchUrlTool:
     def run(self, url: str, max_chars: int = 0) -> str:
         url = url.strip()
         try:
-            page = self._reader.read(url)
+            # fetch_url is the only path that may fall back to the headless
+            # renderer, and only when detection says the page needs it.
+            page = self._reader.read(url, allow_render=True)
         except Exception as exc:
             return f"Could not fetch {url}: {exc}"
         return _cap(page.render(), self._limit(max_chars))

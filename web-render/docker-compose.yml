@@ -1,0 +1,36 @@
+services:
+  web-render:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: web-render:${WEB_RENDER_IMAGE_TAG:-local}
+    container_name: web-render
+    restart: unless-stopped
+    environment:
+      RENDER_TIMEOUT: "${RENDER_TIMEOUT:-40}"
+      RENDER_CONCURRENCY: "${RENDER_CONCURRENCY:-1}"
+      RENDER_MAX_QUEUE: "${RENDER_MAX_QUEUE:-16}"
+      RENDER_SETTLE_MS: "${RENDER_SETTLE_MS:-2500}"
+      RENDER_MAX_HTML: "${RENDER_MAX_HTML:-8000000}"
+      RENDER_TOKEN: "${RENDER_TOKEN:-}"
+      RENDER_ALLOW_PRIVATE: "${RENDER_ALLOW_PRIVATE:-false}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      TZ: "${TZ:-Etc/UTC}"
+    # Resource ceiling: one Chromium at a time inside 1g. Raising
+    # RENDER_CONCURRENCY to 2 needs WEB_RENDER_MEM_LIMIT raised to ~1.5g.
+    mem_limit: ${WEB_RENDER_MEM_LIMIT:-1g}
+    cpus: ${WEB_RENDER_CPU_LIMIT:-2}
+    healthcheck:
+      # 503 while the browser is not ready (it launches at startup).
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - mcp
+
+networks:
+  mcp:
+    external: true
+    name: mcp

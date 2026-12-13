@@ -1,0 +1,1 @@
+"""Headless Chromium rendering service for the web-search fetch fallback."""

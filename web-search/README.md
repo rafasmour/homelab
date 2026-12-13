@@ -89,7 +89,20 @@ messages — timed out, blocked (401/403 or anti-bot walls), rate-limited (with
 the retry-after time), not found, server error, too large — instead of one
 opaque fetch failure.
 
-Pages that need JavaScript will fail; this image has no browser.
+### Headless-render fallback
+
+`fetch_url` falls back to a self-hosted headless Chromium (`web-render` stack,
+`http://web-render:8080`) for pages plain HTTP cannot serve — JavaScript
+shells, bot challenges ("Checking your browser", proof-of-work walls) and
+consent interstitials (YouTube's EU consent wall is passed with a pre-set
+`SOCS` cookie). The fallback is **detection-gated**: the renderer is only
+invoked when the plain-fetch result matches a wall marker or looks like a
+JS-rendered shell (huge body, almost no static text). Normal pages are served
+by plain fetch and never touch the renderer; `web_search` excerpts never
+render, so search latency is unaffected. A wall that survives rendering comes
+back classified as blocked, never as content. `WEB_RENDER_ENABLED=false`
+turns the fallback off entirely. See `web-render/README.md` for the renderer
+itself (endpoints, resource ceiling, run/stop).
 
 ## Requirements
 
@@ -97,6 +110,10 @@ Pages that need JavaScript will fail; this image has no browser.
 - The Compose-managed `mcp` network (start Hermes first)
 - The external `webgateway` network
 - SearXNG running as container `searxng` on `webgateway`
+- Optional: the `web-render` stack (headless Chromium) for the detection-gated
+  `fetch_url` fallback — see `web-render/README.md`. Without it, pages that
+  need JavaScript come back with a classified renderer-unavailable message
+  instead of interstitial junk; everything else is unaffected.
 
 SearXNG must allow JSON responses. The live `searxng/config/settings.yml` is
 user-owned and git-ignored; the redacted reference copy
