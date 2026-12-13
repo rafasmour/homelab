@@ -2,10 +2,39 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 import json
 import os
+import socket
 from typing import Optional
 from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
+
+def _detect_container_ip() -> str:
+    # Best-effort address of this container: Docker writes the container IP
+    # into /etc/hosts, so the hostname lookup resolves it; fall back to the
+    # UDP connect trick (no packet is actually sent), then to loopback.
+    try:
+        return socket.gethostbyname(socket.gethostname())
+    except OSError:
+        pass
+    try:
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            probe.connect(("8.8.8.8", 53))
+            return probe.getsockname()[0]
+        finally:
+            probe.close()
+    except OSError:
+        return "127.0.0.1"
+
+
+# X-Real-IP sent on every SearXNG search request. SearXNG's ProxyFix
+# middleware (searx/botdetection/trusted_proxies.py) logs "X-Forwarded-For
+# nor X-Real-IP header is set!" once per process when a request carries
+# neither header. There is no end-user IP behind this MCP server (Hermes is
+# the client), so the container's own address is the honest peer value and
+# clears the warning at the source. Computed once at module import.
+SEARXNG_REAL_IP = _detect_container_ip()
 
 
 @dataclass(frozen=True)
@@ -64,6 +93,10 @@ class SearxngSearchEngine(SearchEngine):
             headers={
                 "Accept": "application/json",
                 "User-Agent": "web-search-mcp",
+                # Our own container address as the peer IP (see SEARXNG_REAL_IP
+                # above): clears SearXNG's ProxyFix "X-Forwarded-For nor
+                # X-Real-IP header is set!" warning. Search requests only.
+                "X-Real-IP": SEARXNG_REAL_IP,
             },
         )
         timeout = self._timeout_limit + 5 if self._timeout_limit > 0 else 20

@@ -59,7 +59,11 @@ and `/fetch` keep the normal `FETCH_MAX_TIME` and `FETCH_RETRY` settings.
 engines are queried. Every query carries `language` (default
 `SEARCH_DEFAULT_LANGUAGE=el`; empty means SearXNG applies its own
 `search.default_lang`); the MCP tool and `POST /search` accept a per-call
-`language` override.
+`language` override. Every SearXNG search request also sends `X-Real-IP` with
+the container's own address (computed once at import in
+`app/search_engine.py`), which keeps SearXNG's ProxyFix middleware from
+logging `X-Forwarded-For nor X-Real-IP header is set!`; `fetch_url` requests
+to arbitrary sites do not carry it.
 
 ### Open WebUI built-in web search
 
