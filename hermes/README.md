@@ -93,6 +93,8 @@ On the shared `hermes.<DOMAIN>` hostname the `/v1` router has priority 100 over 
 
 `HERMES_RELAY_TERMINAL_ENABLED` (default `false`): the relay's terminal channel opens a PTY shell inside `hermes`; `data/relay/launch.py` replaces its handler with a refusal unless the variable is `true`. Enable it only if a paired phone may be as powerful as the agent (see above).
 
+`PHONE_ENABLED` (`true` in `.env.example`): turns on the relay plugin's `phone` platform, so a cron job with `deliver: phone` (or `send_message` to `phone`) arrives in the paired app as a notification instead of as a Bot Chat turn. It is a Hermes-Relay feature, not upstream Hermes: delivery needs the relay running and the phone paired and connected over the VPN; while it is offline the send fails and the job records a delivery error.
+
 ### Pairing the app (needed again after a reset)
 
 The paired-device list lives in `data/` (`hermes-relay-sessions.json`), so moving `data/` aside or starting with an empty folder requires pairing every device again.

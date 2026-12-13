@@ -71,6 +71,9 @@ services:
       HERMES_DASHBOARD_PUBLIC_URL: "https://hermes-dash.${DOMAIN}"
       HERMES_RELAY_ENABLED: "${HERMES_RELAY_ENABLED:-true}"
       HERMES_RELAY_TERMINAL_ENABLED: "${HERMES_RELAY_TERMINAL_ENABLED:-false}"
+      # Hermes-Relay's `phone` platform: cron `deliver: phone` and
+      # send_message(target="phone") push to the paired app through the relay.
+      PHONE_ENABLED: "${PHONE_ENABLED:-false}"
       # Desktop Webapp on 9120: first-boot seed writes webapp.* and
       # dashboard.trusted_proxies into config.yaml (no environment override).
       HERMES_WEBAPP_PUBLIC_URL: "https://hermes.${DOMAIN}"
