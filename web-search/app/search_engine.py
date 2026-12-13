@@ -17,7 +17,7 @@ class SearchHit:
 
 class SearchEngine(ABC):
     @abstractmethod
-    def query(self, search: str, n: int) -> list[SearchHit]:
+    def query(self, search: str, n: int, language: Optional[str] = None) -> list[SearchHit]:
         raise NotImplementedError
 
 
@@ -26,9 +26,13 @@ class SearxngSearchEngine(SearchEngine):
         self._base_url = (base_url or os.environ.get("SEARXNG_URL") or "http://searxng:8080").rstrip("/")
         # SearXNG waits for its slowest selected engine up to this many seconds
         # (capped by its outgoing.max_request_timeout), then answers with what it has.
-        self._timeout_limit = float(os.environ.get("SEARXNG_TIMEOUT_LIMIT") or "2")
+        self._timeout_limit = float(os.environ.get("SEARXNG_TIMEOUT_LIMIT") or "12")
         self._engines = (os.environ.get("SEARXNG_ENGINES") or "").strip()
         self._categories = (os.environ.get("SEARXNG_CATEGORIES") or "").strip()
+        # Search language sent on every query. Empty lets SearXNG apply its own
+        # default (search.default_lang in settings.yml); a per-call language
+        # override wins over this default.
+        self._language = (os.environ.get("SEARCH_DEFAULT_LANGUAGE") or "").strip()
         # SearXNG merges URL parameters into the request's preferences, so
         # disabled_engines turns engines off for these queries only. Its keys
         # are "<engine>__<category>"; unknown names are ignored.
@@ -40,10 +44,13 @@ class SearxngSearchEngine(SearchEngine):
             for category in dict.fromkeys(categories + ["web"])
         )
 
-    def query(self, search: str, n: int) -> list[SearchHit]:
+    def query(self, search: str, n: int, language: Optional[str] = None) -> list[SearchHit]:
         if n < 1:
             return []
         params: dict[str, str] = {"q": search, "format": "json"}
+        lang = (language or self._language or "").strip()
+        if lang:
+            params["language"] = lang
         if self._timeout_limit > 0:
             params["timeout_limit"] = f"{self._timeout_limit:g}"
         if self._engines:

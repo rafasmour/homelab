@@ -1,7 +1,9 @@
 services:
   searxng:
     container_name: searxng
-    image: searxng/searxng:${SEARXNG_VERSION:-latest}
+    # Pinned to the 2026-12-13 running build (digest sha256:11a9b34c… verified
+    # identical to searxng/searxng:latest at that date). Bump deliberately.
+    image: searxng/searxng:${SEARXNG_VERSION:-2026.8.22-9fea41204}
     restart: unless-stopped
     environment:
       SEARXNG_BASE_URL: "https://searxng.${DOMAIN:?Set DOMAIN in .env}/"

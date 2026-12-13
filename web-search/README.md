@@ -10,9 +10,9 @@ There is no Traefik route and no Homepage entry.
 
 | Interface | Purpose |
 | --- | --- |
-| MCP `web_search(query: str, n: int = 0)` | Discover pages: search, read the top `n` hits in parallel, return title, URL, snippet and a short main-text excerpt per hit. |
+| MCP `web_search(query: str, n: int = 0, language: str = "")` | Discover pages: search, read the top `n` hits in parallel, return title, URL, snippet and a short main-text excerpt per hit. `language` (e.g. `"el"` Greek, `"en"` English) overrides the server default language for this call. |
 | MCP `fetch_url(url: str, max_chars: int = 0)` | Read one known URL in full. Returns `# {title}`, `URL: {final_url}`, then markdown. |
-| `POST /search` `{"query": str, "count": int}` | Returns `[{"link", "title", "snippet"}]` without fetching pages (at most 20). |
+| `POST /search` `{"query": str, "count": int, "language": str}` | Returns `[{"link", "title", "snippet"}]` without fetching pages (at most 20). `language` is optional (e.g. `"el"`). |
 | `POST /fetch` `{"urls": [str]}` | Returns `[{"page_content", "metadata": {"source", "title"}}]` (at most 20 URLs; failed URLs are omitted). |
 | `GET /healthz` | Unauthenticated health check. |
 
@@ -31,22 +31,32 @@ page is that short. `WEB_SEARCH_EXCERPT_CHARS=0` skips reading pages and
 returns snippets only.
 
 Latency is bounded. SearXNG is queried with `timeout_limit` (default
-`SEARXNG_TIMEOUT_LIMIT=2` seconds; `searxng/config/settings.yml` sets
-`outgoing.request_timeout` and `max_request_timeout` to 2.0, so engines
-answering later than 2 s are ignored), so a hanging or rate-limited engine cannot
-hold a search for the full `outgoing.request_timeout`. Result pages are read in
-parallel (`WEB_SEARCH_FETCH_WORKERS`, default 8) with a single attempt and a
+`SEARXNG_TIMEOUT_LIMIT=12` seconds; `searxng/config/settings.yml` sets
+`outgoing.request_timeout` and `max_request_timeout` to 12, so engines
+answering later than 12 s are ignored), so a hanging or rate-limited engine cannot
+hold a search for the full `outgoing.request_timeout`. The 12 s budget
+replaced the old 2 s cap, which cut off engines that need 10+ s. Measured
+2026-12-13: with the old engine set the 2 s cap hid the Greek person query's
+YouTube-channel hit (13 results at 2 s vs 14 at 12 s); with the current set
+google cse answers in under 1 s, so 2 s and 12 s return identical counts
+(person 3, locality 8) — the 12 s budget is headroom against slow engines,
+not a current difference. Result
+pages are read in parallel (`WEB_SEARCH_FETCH_WORKERS`, default 8) with a single attempt and a
 shared `WEB_SEARCH_FETCH_DEADLINE` (default 2 seconds, redirects included, shortened so search + pages stay
 within `WEB_SEARCH_TOTAL_BUDGET`, default 3 seconds).
 A page that misses the deadline is listed with its snippet and
-`[page not read: ...]`. A `web_search` call therefore takes at most about
-`SEARXNG_TIMEOUT_LIMIT + WEB_SEARCH_FETCH_DEADLINE + 0.5` seconds (about 3 s
-typically). Identical `web_search` calls within `WEB_SEARCH_CACHE_TTL`
+`[page not read: ...]`. The SearXNG stage takes at most
+`SEARXNG_TIMEOUT_LIMIT` seconds and is typically about 1 s; a full
+`web_search` call adds the page-read budget on top (about 3 s typically).
+Identical `web_search` calls within `WEB_SEARCH_CACHE_TTL`
 (default 300 s) are answered from an in-process cache (SearXNG itself has no
 result cache; its valkey only holds engine/limiter state). `fetch_url`
 and `/fetch` keep the normal `FETCH_MAX_TIME` and `FETCH_RETRY` settings.
 `SEARXNG_ENGINES` and `SEARXNG_CATEGORIES` optionally restrict which SearXNG
-engines are queried.
+engines are queried. Every query carries `language` (default
+`SEARCH_DEFAULT_LANGUAGE=el`; empty means SearXNG applies its own
+`search.default_lang`); the MCP tool and `POST /search` accept a per-call
+`language` override.
 
 ### Open WebUI built-in web search
 
@@ -75,8 +85,10 @@ Pages that need JavaScript will fail; this image has no browser.
 - The external `webgateway` network
 - SearXNG running as container `searxng` on `webgateway`
 
-SearXNG must allow JSON responses. Merge `json` into the existing user-owned
-`searxng/config/settings.yml` without replacing its other settings:
+SearXNG must allow JSON responses. The live `searxng/config/settings.yml` is
+user-owned and git-ignored; the redacted reference copy
+`searxng/config/settings.yml.example` is tracked in git — keep the two in sync.
+Merge `json` into the existing settings without replacing its other settings:
 
 ```yaml
 search:
@@ -85,28 +97,34 @@ search:
     - json
 ```
 
-Then restart SearXNG. This repository does not edit that ignored runtime
-configuration automatically.
+Then restart SearXNG with `docker compose --env-file searxng/.env -f searxng/docker-compose.yml up -d`.
 
-Recommended speed settings in `searxng/config/settings.yml` (measured
-2026-11-03): `outgoing.request_timeout: 2.0` and `max_request_timeout: 2.0`
-(slow engines are dropped after 2 s), and engine `weight`s `google cse` 1.5,
-`bing` 0.5, `mwmbl` 0.2. Google CSE is the best and fastest source here
-(about 0.7-1.1 s, 20 results, Greek works); Bing is locale-skewed and mwmbl
-returns many low-quality hits that outranked Google at weight 1, so both stay
-only as fallbacks. qwant, mojeek, brave and searchmysite answer this host with
-access denied or rate limits, yahoo and stackoverflow time out, and yandex
-works but sends queries to a Russian provider, so none are enabled. No
-Google CSE suspension was seen; if it appears, the cause is request volume,
-and the cache above reduces it.
+Engine configuration lives in the same file (measured 2026-12-13 at a 12 s
+budget): `google cse` is the interim primary (weight 1.5; the Greek person
+query "Φραγκίσκος Κεραμόντε" returns the YouTube channel as #1 in ~0.7 s and
+the locality query "Κεραμόντε Πάτρα" returns Greek-relevant results in ~0.2 s).
+The Custom Search JSON API sunsets 2027-01-01, so google cse must be removed
+before that date — but only once a replacement is verified answering from
+this IP. The intended keyless replacement `duckduckgo` currently CAPTCHA-walls
+this server's IP on every query (all locales; see `docker logs searxng`) and
+stays enabled so it recovers automatically. `bing` and `mwmbl` are disabled:
+both produced locale-skewed junk on Greek queries. `wikipedia`,
+`hackernews` and `huggingface` stay enabled. qwant, mojeek, brave and
+searchmysite answer this host with access denied or rate limits, yahoo and
+stackoverflow time out, and yandex works but sends queries to a Russian
+provider, so none are enabled. See `searxng/README.md` for the full migration
+path.
 
 Engines that keep answering with CAPTCHAs or rate limits are suspended by
 SearXNG, but each time a suspension expires the next search waits for them
 again (up to `SEARXNG_TIMEOUT_LIMIT`). Check the `unresponsive_engines` field of
 `/search?format=json` and add persistent offenders to
-`SEARXNG_DISABLED_ENGINES` (default `duckduckgo,brave,startpage,wikidata`),
+`SEARXNG_DISABLED_ENGINES` (default `brave,startpage,wikidata`),
 which turns them off for this service's queries only, or disable them in
-`settings.yml`. Every `web_search` call logs one
+`settings.yml`. `duckduckgo` stays out of that list as the intended keyless
+primary, though it currently CAPTCHA-walls this IP (google cse covers general
+queries meanwhile); add it here to skip its CAPTCHA round-trips if the noise
+bothers you. Every `web_search` call logs one
 `search …s, pages …s, n/m pages read` line; `LOG_LEVEL=DEBUG` adds one line per
 page read.
 

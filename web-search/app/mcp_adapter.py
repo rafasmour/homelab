@@ -53,7 +53,7 @@ def _create_mcp(tools: WebTools) -> FastMCP:
     mcp.settings.streamable_http_path = "/mcp"
 
     @mcp.tool()
-    async def web_search(query: str, n: int = 0) -> str:
+    async def web_search(query: str, n: int = 0, language: str = "") -> str:
         """Search the web and return the top results with short excerpts.
 
         Use this to discover pages when you do not yet know which one has the
@@ -67,8 +67,10 @@ def _create_mcp(tools: WebTools) -> FastMCP:
         Args:
             query: Search terms, as you would type them into a search engine.
             n: Number of results; 0 uses the server default.
+            language: Search-language code such as "el" (Greek) or "en"
+                (English); empty uses the server default language.
         """
-        return await run_in_threadpool(tools.search.run, query, None if n < 1 else n)
+        return await run_in_threadpool(tools.search.run, query, None if n < 1 else n, language.strip() or None)
 
     @mcp.tool()
     async def fetch_url(url: str, max_chars: int = 0) -> str:
@@ -108,12 +110,14 @@ def _search_endpoint(tools: WebTools):
         body = await _json_body(request)
         query = body.get("query")
         count = body.get("count", 5)
+        language = body.get("language")
         if not isinstance(query, str) or not query.strip():
             return JSONResponse({"error": "query must be a non-empty string"}, status_code=400)
         if not isinstance(count, int) or isinstance(count, bool):
             return JSONResponse({"error": "count must be an integer"}, status_code=400)
+        lang = language.strip() if isinstance(language, str) and language.strip() else None
         try:
-            hits = await run_in_threadpool(tools.search.search, query.strip(), count)
+            hits = await run_in_threadpool(tools.search.search, query.strip(), count, lang)
         except RuntimeError as exc:
             return JSONResponse({"error": str(exc)}, status_code=502)
         return JSONResponse([{"link": hit.url, "title": hit.title, "snippet": hit.snippet} for hit in hits])

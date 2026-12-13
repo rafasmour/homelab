@@ -1,0 +1,63 @@
+use_default_settings: true
+search:
+  formats:
+    - html
+    - json
+  # Personal UI defaults to Greek search language. The language dropdown still
+  # offers every locale (search.languages default), so any search can override
+  # this per-query or persistently in preferences. Note: duckduckgo CAPTCHA-walls
+  # this server's IP on Greek-locale queries (kl=gr-el); see engines below.
+  default_lang: el
+
+server:
+  secret_key: "CHANGE_ME"
+  image_proxy: true
+
+# Engines may use up to 12 s; timeout_limit query params are capped at
+# max_request_timeout (verified in searx/search/__init__.py, 2026.8.22).
+outgoing:
+  request_timeout: 12
+  max_request_timeout: 12
+
+engines:
+  # Google Custom Search JSON API sunsets 2027-01-01. Kept enabled as the
+  # interim primary (weight 1.5): verified 2026-12-13 as the only general
+  # engine answering cleanly from this IP (Greek person query returns the
+  # YouTube channel as #1 in ~0.7 s; locality query returns Greek-relevant
+  # results in ~0.2 s). Remove ONLY after a keyless replacement is verified
+  # answering from this IP — the intended replacement (duckduckgo) currently
+  # CAPTCHA-walls this IP on every query, in every locale.
+  - name: google cse
+    disabled: false
+    weight: 1.5
+  # duckduckgo is the intended keyless primary, but as of 2026-12-13 it
+  # CAPTCHA-walls this server's IP on every query (no-language, en and el all
+  # fail; see docker logs searxng). It stays enabled so it recovers
+  # automatically if that changes.
+  - name: duckduckgo
+    disabled: false
+  # Keyless, no CAPTCHA from this IP; no article for obscure persons, but
+  # useful for knowledge queries. wikipedia is enabled by default upstream;
+  # the explicit entry documents the intent.
+  - name: wikipedia
+    disabled: false
+  - name: hackernews
+    disabled: false
+  - name: huggingface
+    disabled: false
+  # bing and mwmbl produced locale-skewed junk on Greek queries (2026-12-13:
+  # bing returned Facebook login pages for the person query). Disabled.
+  - name: bing
+    disabled: true
+  - name: mwmbl
+    disabled: true
+  # brave scraping answers this host with CAPTCHAs; braveapi is opt-in via a
+  # Brave Search API key in this file (see searxng/README.md). startpage and
+  # wikidata are not loaded at all. piped (videos) stays inactive: google cse
+  # finds the YouTube channel in web results.
+  - name: brave
+    disabled: true
+  - name: startpage
+    inactive: true
+  - name: wikidata
+    inactive: true

@@ -99,7 +99,12 @@ ezbookkeeping/storage/
 prometheus/data/
 reactive-resume/data/
 reactive-resume/postgres/
-searxng/config/
+# config/ contents stay ignored (settings.yml holds the secret_key) except the
+# redacted reference copy, so engine/timeout changes are reviewable. The
+# directory itself is unignored so Git descends into it (same pattern as
+# homepage/config/ below); everything else inside remains ignored.
+!searxng/config/
+!searxng/config/settings.yml.example
 searxng/data/
 searxng/valkey/
 silverbullet/space/

@@ -14,7 +14,7 @@ from app.search_engine import SearchEngine, SearchHit
 
 _HTML_TYPES = {"text/html", "application/xhtml+xml"}
 _FEED_TYPES = {"application/rss+xml", "application/atom+xml", "application/xml", "text/xml"}
-_TEXT_TYPES = {"text/plain", "text/markdown", "text/x-markdown", "application/json"}
+_TEXT_TYPES = {"text/plain", "text/markdown", "application/json"}
 _LOG = logging.getLogger("web_search")
 _MAX_BATCH = 20
 _PARSE_LOCK = threading.Lock()
@@ -28,7 +28,7 @@ _COMPLETE_MARK = "[complete page text, links omitted — no need to call fetch_u
 # took 13 s), and parsing is serialized by _PARSE_LOCK, so one huge page used
 # to stall every other read. Scripts and styles (except JSON-LD metadata) are
 # dropped first, then the HTML is capped. Excerpts only need the page start.
-_SCRIPT_STYLE = re.compile(r"<(script|style)\b(?![^>]*ld\+json)[^>]*>.*?</\1\s*>", re.S | re.I)
+_SCRIPT_STYLE = re.compile(r"<(script|style)\b(?![^>]*ld\+json)>.*?</\1\s*>", re.S | re.I)
 _FULL_PARSE_CHARS = 2_000_000
 _FULL_MARKDOWN_CHARS = 500_000
 _EXCERPT_PARSE_CHARS = 500_000
@@ -139,27 +139,28 @@ class WebSearchTool:
         self._budget = float(os.environ.get("WEB_SEARCH_TOTAL_BUDGET") or "3")
         # Repeat queries inside this many seconds are answered from memory.
         self._cache_ttl = float(os.environ.get("WEB_SEARCH_CACHE_TTL") or "300")
-        self._cache: dict[tuple[str, int], tuple[float, str]] = {}
+        self._cache: dict[tuple[str, int, str | None], tuple[float, str]] = {}
 
-    def search(self, query: str, count: int) -> list[SearchHit]:
-        return self._engine.query(query, max(1, min(count, _MAX_BATCH)))
+    def search(self, query: str, count: int, language: str | None = None) -> list[SearchHit]:
+        return self._engine.query(query, max(1, min(count, _MAX_BATCH)), language)
 
-    def run(self, query: str, n: int | None = None) -> str:
+    def run(self, query: str, n: int | None = None, language: str | None = None) -> str:
         count = self._default_n if n is None or n < 1 else min(n, self._max_n)
-        key = (query.strip().lower(), count)
+        lang = language.strip() or None if language else None
+        key = (query.strip().lower(), count, lang)
         cached = self._cache.get(key)
         if cached and time.monotonic() - cached[0] < self._cache_ttl:
             return cached[1]
-        text = self._run(query, count)
+        text = self._run(query, count, lang)
         if self._cache_ttl > 0 and not text.startswith("No search results"):
             if len(self._cache) > 200:
                 self._cache.clear()
             self._cache[key] = (time.monotonic(), text)
         return text
 
-    def _run(self, query: str, count: int) -> str:
+    def _run(self, query: str, count: int, language: str | None = None) -> str:
         started = time.monotonic()
-        hits = self._engine.query(query, count)
+        hits = self._engine.query(query, count, language)
         searched = time.monotonic()
         if not hits:
             return f"No search results for {query!r}."
@@ -210,7 +211,6 @@ class FetchUrlTool:
         return _cap(page.render(), self._limit(max_chars))
 
     def documents(self, urls: list[str]) -> list[dict]:
-        urls = [url.strip() for url in urls[:_MAX_BATCH]]
         documents: list[dict] = []
         for url, page in zip(urls, self._reader.read_many(urls)):
             if isinstance(page, Exception):
