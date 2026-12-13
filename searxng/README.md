@@ -33,7 +33,7 @@ engines:
     disabled: false    # interim primary (weight 1.5); sunsets 2027-01-01
     weight: 1.5
   - name: duckduckgo
-    disabled: false    # intended keyless primary; currently CAPTCHA-walls this IP
+    disabled: false    # intended keyless primary; intermittent CAPTCHA, auto-recovers
   - name: wikipedia
     disabled: false
   - name: hackernews
@@ -52,14 +52,20 @@ Engine notes (tested from this server's IP on 2026-12-13 with a 12 s budget):
   answering cleanly from this IP: the Greek person query "Φραγκίσκος
   Κεραμόντε" returns the YouTube channel `@fragkiskoskeramonte` as #1 in
   ~0.7 s, and the locality query "Κεραμόντε Πάτρα" returns Greek-relevant
-  results in ~0.2 s. The Google Custom Search JSON API closes 2027-01-01,
-  so this engine must be removed before that date — but only after a
-  replacement is verified answering from this IP.
-- **duckduckgo (the intended keyless replacement) currently CAPTCHA-walls
-  this server's IP on every query**, in every locale (no-language, `en` and
-  `el` all fail; see `docker logs searxng`). It stays enabled so it recovers
-  automatically if that changes. Until then it contributes no results and
-  shows up as `unresponsive_engines: [['duckduckgo', 'CAPTCHA']]`.
+  results in ~0.2 s. In 2026.12.12 the engine scrapes the CSE frontend with
+  a public CX — no API key needed (`searx/engines/google_cse.py`). The
+  Google Custom Search JSON API closes 2027-01-01, so this engine must be
+  removed before that date — but only after a replacement is verified
+  answering from this IP. Liveness: `check-google-cse.sh` (see "Health
+  checks and monitoring" below).
+- **duckduckgo (the intended keyless replacement) shows intermittent CAPTCHA
+  walls** (`kl=gr-el` warnings in `docker logs searxng`) but still answers:
+  back-to-back DDG-only queries returned results on 2026-12-13 (evening).
+  SearXNG raises DDG CAPTCHAs with `suspended_time=0` — the engine code
+  comment reads "set suspend time to zero is OK --> ddg does not block the
+  IP" (`searx/engines/duckduckgo.py`) — so the engine is never suspended and
+  auto-recovers on the next query. It stays enabled as the keyless primary
+  candidate; see "DDG CAPTCHA" below.
 - `bing` and `mwmbl` produced locale-skewed junk on Greek queries (2026-12-13:
   bing returned Facebook login pages for the person query) and are disabled.
 - `wikipedia` is keyless and answers without CAPTCHAs; it has no article for
@@ -85,19 +91,111 @@ Greek. The preferences page offers `el` and `el-GR` as search languages and
 `language=auto`, i.e. browser Accept-Language detection, so browser searches
 follow the visitor's browser language; picking Greek in preferences pins it.
 `?language=` overrides per query. The `language` param maps to each engine's
-locale knobs (e.g. duckduckgo's `kl`); duckduckgo CAPTCHA-walls this IP on
-`kl=gr-el`, one reason its results are currently unavailable.
+locale knobs (e.g. duckduckgo's `kl`); duckduckgo shows intermittent CAPTCHA
+walls on `kl=gr-el` (auto-recovers — see "DDG CAPTCHA" below).
 
 Check which engines respond with `/search?q=test&format=json`;
 `unresponsive_engines` lists the failing ones. Engines that keep failing are
 suspended by SearXNG for a cooldown; persistent offenders can be disabled in
 `config/settings.yml` or via web-search's `SEARXNG_DISABLED_ENGINES`.
 
+## Health checks and monitoring
+
+### Docker HEALTHCHECK (searxng container)
+
+The searxng service carries a Docker HEALTHCHECK against the instance's
+built-in `/healthz` endpoint (plain `OK`; no engine or cache work — probing
+`/search` instead would hit the upstream engines every interval):
+
+    docker ps    # searxng ... Up ... (healthy)
+
+Tunings: interval 30 s, timeout 5 s, retries 3, start_period 15 s. The check
+sends `X-Real-IP: 127.0.0.1` — honest (the probe originates from the
+container's loopback) and it keeps the botdetection warning below from firing
+on the health check itself (`127.0.0.0/8` is trusted in
+`config/limiter.toml`). The image ships GNU wget 1.25 (no curl); `--header`
+requires wget >= 1.20. Valkey has its own healthcheck and the searxng service
+waits for it (`depends_on: service_healthy`).
+
+### Proxy headers and the botdetection warning
+
+`searx.botdetection` logs, once per process, on the first request that carries
+neither `X-Forwarded-For` nor `X-Real-IP`
+(`ERROR:searx.botdetection: X-Forwarded-For nor X-Real-IP header is set!`).
+The check lives in the always-installed ProxyFix middleware
+(`searx/botdetection/trusted_proxies.py`), independent of whether the
+rate-limiting limiter is active. Request paths to this instance:
+
+- **Browser -> Traefik (`webgateway`) -> SearXNG.** Traefik forwards browser
+  traffic with `X-Forwarded-For`; `config/limiter.toml` trusts the webgateway
+  subnet (`172.20.1.0/24`), so SearXNG resolves the real client IP from it.
+  No warning, no misattribution. No Traefik-side change was needed: Traefik
+  adds `X-Forwarded-For` by default (reverse-proxy behavior) and its webgateway
+  source IP falls in the trusted subnet above; its config lives outside this
+  repo.
+- **web-search MCP -> `http://searxng:8080` directly** (Docker network, no
+  proxy in between). The MCP client (`web-search/app/search_engine.py`) sends
+  only `Accept`/`User-Agent`, so the warning fires once after each
+  (re)start, on the first MCP search. Benign: the real IP falls back to
+  `REMOTE_ADDR` — the caller's container IP, which is correct for a direct
+  connection — and searches are unaffected. This is the residual trigger of
+  the warning; silencing it completely would require the MCP client to send
+  proxy headers (tracked as follow-up work). Do not "fix" it by trusting
+  untrusted networks or disabling bot detection.
+- **Docker HEALTHCHECK** sends `X-Real-IP: 127.0.0.1` (see above) and never
+  triggers the warning.
+
+`config/limiter.toml` (tracked; secret-free) also resolves the startup
+warning `missing config file: /etc/searxng/limiter.toml` and pins
+`botdetection.trusted_proxies` explicitly.
+
+### Rate limiting is deliberately OFF
+
+The limiter's request filter is only installed when `settings.yml` sets
+`server.limiter: true` (default `false`; `searx/limiter.py`). It stays off:
+with it active, `botdetection.ip_limit` caps non-HTML (JSON API) requests at
+`API_MAX = 4`/hour/source-IP — the web-search MCP shares one source IP, so
+more than four MCP searches per hour would be answered with HTTP 429. Revisit
+only if the instance becomes publicly exposed, and tune `ip_limit`/`pass_ip`
+in `config/limiter.toml` first. ProxyFix's real-IP resolution
+(`trusted_proxies`) works regardless of the limiter being active.
+
+### DDG CAPTCHA behaviour (auto-recovers)
+
+`docker logs searxng` shows intermittent
+`WARNING:searx.engines.duckduckgo: ... CAPTCHA (gr-el) ...` lines. This is
+expected and self-healing: the engine raises DDG CAPTCHAs with
+`suspended_time=0` — the code comment says "set suspend time to zero is OK -->
+ddg does not block the IP" (`searx/engines/duckduckgo.py`) — so the engine is
+never suspended and answers again on the next query. Verified 2026-12-13
+(evening): back-to-back DDG-only queries (`/search?engines=duckduckgo`)
+returned results. Contrast: `google cse` suspensions use `suspended_time=180`
+("Our systems have detected unusual traffic") — a DOWN verdict from
+`check-google-cse.sh` during such a cooldown clears by itself after ~3 min.
+
+### google-cse liveness probe
+
+`searxng/check-google-cse.sh` queries the JSON API with `engines=google cse`
+through the public path (DNS -> Traefik -> SearXNG -> Google CSE) and reports
+UP/DOWN (exit 0/1/2; 2 = the SearXNG path itself is down). No API key is
+needed — in 2026.12.12 the engine scrapes the CSE frontend with a public CX
+(`searx/engines/google_cse.py`). Run manually or via cron (example every
+10 min — keep the interval >= 5 min so the probe does not look like scraping
+to Google):
+
+    */10 * * * * /home/tom/docker/homelab/searxng/check-google-cse.sh >/dev/null 2>&1
+
+A 0-result answer (HTTP 200) is reported DOWN: the engine was skipped —
+suspended by Google rate-limit (180 s cooldown), blocked, or backend changed.
+google cse remains the interim primary until the 2027-01-01 sunset; keep the
+probe until the engine is migrated.
+
 ## Migration path off google cse (deadline 2027-01-01)
 
-1. Fix the keyless replacement situation: either restore duckduckgo access
-   for this IP (its CAPTCHA wall is IP-reputation based) or add a Brave
-   Search API key and enable `braveapi` (opt-in, ~$5/mo credit free tier).
+1. Fix the keyless replacement situation: duckduckgo now answers (intermittent
+   CAPTCHA, auto-recovers — verify it reliably answers person/locality queries
+   from this IP), or add a Brave Search API key and enable `braveapi` (opt-in,
+   ~$5/mo credit free tier).
 2. Verify the replacement answers Greek person/locality queries from this IP
    (`/search?q=...&format=json&engines=<name>`), then set `google cse` to
    `disabled: true` in `config/settings.yml` and restart.
@@ -120,12 +218,12 @@ API; the project publishes no GitHub releases). Migration notes:
   override: 2 results, same top hits — the count delta vs. the 3-result
   baseline is engine-side variability, not a regression), locality query
   returns 8 Greek-relevant hits, and the wikipedia engine answers via
-  `el.wikipedia.org`. duckduckgo still CAPTCHA-walls this IP.
+  `el.wikipedia.org`. duckduckgo shows intermittent CAPTCHA walls (auto-recovers).
 - Benign startup noise: `ahmia`/`torch` (Tor-only onion engines) fail to
   register and are marked inactive by the loader — not in the tuned engine
   set and unusable without Tor anyway. The `missing config file:
-  /etc/searxng/limiter.toml` warning is cosmetic — `limiter.py` is unchanged
-  since 2026.8.22 and the bundled defaults apply.
+  /etc/searxng/limiter.toml` warning is now resolved by the tracked
+  `config/limiter.toml` (see "Health checks and monitoring" below).
 - Upstream default engine-set changes: `startpage`/`mojeek` became `inactive`
   upstream (Proof-of-Work CAPTCHA), matching this instance's config; several
   image engines toggled their `disabled` state. The tuned general-search set

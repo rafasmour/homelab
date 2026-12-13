@@ -1,5 +1,9 @@
 use_default_settings: true
 
+# Proxy-header / bot-detection config (trusted_proxies etc.) lives in
+# searxng/config/limiter.toml, not here; the rate-limiting limiter stays off
+# (server.limiter default false) — see searxng/README.md.
+
 # Wikimedia-family engines (wikipedia, openstreetmap, wikidata) require a
 # contact identity since 2026.12.12 (their API policy); the value is sent as
 # part of the User-Agent (mailto: prefix stripped). Set to a real contact
@@ -13,8 +17,9 @@ search:
     - json
   # Personal UI defaults to Greek search language. The language dropdown still
   # offers every locale (search.languages default), so any search can override
-  # this per-query or persistently in preferences. Note: duckduckgo CAPTCHA-walls
-  # this server's IP on Greek-locale queries (kl=gr-el); see engines below.
+  # this per-query or persistently in preferences. Note: duckduckgo shows
+  # intermittent CAPTCHA walls on Greek-locale queries (kl=gr-el); it
+  # auto-recovers — see engines below.
   default_lang: el
 
 server:
@@ -28,20 +33,22 @@ outgoing:
   max_request_timeout: 12
 
 engines:
-  # Google Custom Search JSON API sunsets 2027-01-01. Kept enabled as the
-  # interim primary (weight 1.5): verified 2026-12-13 as the only general
-  # engine answering cleanly from this IP (Greek person query returns the
-  # YouTube channel as #1 in ~0.7 s; locality query returns Greek-relevant
-  # results in ~0.2 s). Remove ONLY after a keyless replacement is verified
-  # answering from this IP — the intended replacement (duckduckgo) currently
-  # CAPTCHA-walls this IP on every query, in every locale.
+  # Google Custom Search sunsets 2027-01-01 (recorded deadline). In 2026.12.12
+  # the engine scrapes the CSE frontend with a public CX — no API key needed
+  # (searx/engines/google_cse.py). Kept enabled as the interim primary
+  # (weight 1.5): verified 2026-12-13 as the most reliable general engine
+  # answering from this IP (Greek person query returns the YouTube channel as
+  # #1 in ~0.7 s; locality query returns Greek-relevant results in ~0.2 s).
+  # Liveness: searxng/check-google-cse.sh (README: "google-cse liveness").
+  # Remove ONLY after a replacement is verified answering from this IP.
   - name: google cse
     disabled: false
     weight: 1.5
-  # duckduckgo is the intended keyless primary, but as of 2026-12-13 it
-  # CAPTCHA-walls this server's IP on every query (no-language, en and el all
-  # fail; see docker logs searxng). It stays enabled so it recovers
-  # automatically if that changes.
+  # duckduckgo is the intended keyless primary. Verified 2026-12-13 (evening):
+  # answers with intermittent CAPTCHA walls (kl=gr-el warnings in docker logs)
+  # but queries still return results; SearXNG raises DDG CAPTCHAs with
+  # suspended_time=0 ("ddg does not block the IP", duckduckgo.py), so the
+  # engine is never suspended and auto-recovers. README: "DDG CAPTCHA".
   - name: duckduckgo
     disabled: false
   # Keyless, no CAPTCHA from this IP; no article for obscure persons, but

@@ -16,6 +16,19 @@ services:
     depends_on:
       valkey:
         condition: service_healthy
+    # Built-in /healthz liveness endpoint (plain "OK"; no engine/cache work —
+    # probing /search instead would hit the upstream engines every interval).
+    # X-Real-IP: 127.0.0.1 is honest (the probe originates from the container's
+    # loopback) and keeps the searx.botdetection
+    # "X-Forwarded-For nor X-Real-IP header is set!" error from firing on the
+    # health check itself; 127.0.0.0/8 is trusted in config/limiter.toml.
+    # Image ships GNU wget 1.25 (no curl); --header needs wget >= 1.20.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "X-Real-IP: 127.0.0.1", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - backend
       - webgateway

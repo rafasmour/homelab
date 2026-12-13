@@ -1,0 +1,58 @@
+# SearXNG bot-detection / rate-limit configuration, read from
+# /etc/searxng/limiter.toml at startup (searxng/config/ is bind-mounted to
+# /etc/searxng). Without this file every start logs
+# "missing config file: /etc/searxng/limiter.toml" and the in-image schema
+# defaults apply. Structure mirrors the bundled schema (searx/limiter.toml
+# in searxng/searxng:2026.12.12-24d2ed53d); values are pinned deliberately so
+# image bumps do not silently change them. See searxng/README.md
+# ("Health checks and monitoring").
+#
+# NOTE: the rate-limiting limiter itself is NOT active — its request filter is
+# only installed when settings.yml sets server.limiter: true (default false;
+# see searx/limiter.py). This file still matters because the ProxyFix
+# middleware (real-IP resolution from X-Forwarded-For / X-Real-IP) always
+# reads botdetection.trusted_proxies.
+
+[botdetection]
+
+# Network prefix lengths for bucketing client addresses (image defaults).
+ipv4_prefix = 32
+ipv6_prefix = 48
+
+# Proxies whose X-Forwarded-For / X-Real-IP headers are trusted to recover
+# the real client IP:
+#  - 127.0.0.0/8, ::1: in-container probes (the Docker HEALTHCHECK sends
+#    X-Real-IP: 127.0.0.1 — see docker-compose.yml).
+#  - 172.20.1.0/24: the webgateway Docker network (Traefik, web-search-mcp).
+#    Traefik forwards browser traffic with X-Forwarded-For; trusting its
+#    network lets SearXNG resolve the real client IP instead of attributing
+#    every proxied request to Traefik's container IP.
+# The web-search MCP client talks to SearXNG directly (http://searxng:8080,
+# Docker network) without proxy headers; those requests fall back to
+# REMOTE_ADDR (the caller's container IP — correct for a direct connection)
+# and trigger the once-per-process log line
+# "X-Forwarded-For nor X-Real-IP header is set!". Benign — README:
+# "Proxy headers and the botdetection warning".
+trusted_proxies = [
+  '127.0.0.0/8',
+  '::1',
+  '172.20.1.0/24',
+]
+
+[botdetection.ip_limit]
+
+# Link-local networks are exempt from ip_limit (image default).
+filter_link_local = false
+
+# Browser link-token method inactive (single-user homelab; image default).
+link_token = false
+
+[botdetection.ip_lists]
+
+# Manual block/allow lists (IPs or CIDRs); ip_lists takes priority over all
+# other methods. Empty — this instance is not publicly exposed.
+block_ip = []
+pass_ip = []
+
+# Pass-list of hardcoded SearXNG-org IPs (e.g. check.searx.space; image default).
+pass_searxng_org = true

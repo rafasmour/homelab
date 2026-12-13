@@ -101,11 +101,15 @@ prometheus/data/
 reactive-resume/data/
 reactive-resume/postgres/
 # config/ contents stay ignored (settings.yml holds the secret_key) except the
-# redacted reference copy, so engine/timeout changes are reviewable. The
-# directory itself is unignored so Git descends into it (same pattern as
-# homepage/config/ below); everything else inside remains ignored.
+# redacted reference copy and the secret-free limiter config, so engine/timeout
+# and proxy-trust changes are reviewable. The directory itself is unignored so
+# Git descends into it (same pattern as homepage/config/ below); everything
+# else inside remains ignored.
 !searxng/config/
 !searxng/config/settings.yml.example
+!searxng/config/limiter.toml
+# google-cse liveness probe (host-side check script, secret-free).
+!searxng/check-google-cse.sh
 searxng/data/
 searxng/valkey/
 silverbullet/space/
