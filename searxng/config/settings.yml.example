@@ -1,4 +1,12 @@
 use_default_settings: true
+
+# Wikimedia-family engines (wikipedia, openstreetmap, wikidata) require a
+# contact identity since 2026.12.12 (their API policy); the value is sent as
+# part of the User-Agent (mailto: prefix stripped). Set to a real contact
+# (mailto: form) in the live file.
+general:
+  contact_url: "CHANGE_ME"
+
 search:
   formats:
     - html
@@ -14,7 +22,7 @@ server:
   image_proxy: true
 
 # Engines may use up to 12 s; timeout_limit query params are capped at
-# max_request_timeout (verified in searx/search/__init__.py, 2026.8.22).
+# max_request_timeout (verified in searx/search/__init__.py, 2026.12.12).
 outgoing:
   request_timeout: 12
   max_request_timeout: 12

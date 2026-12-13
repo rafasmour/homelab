@@ -6,11 +6,17 @@ Privacy-respecting metasearch at `https://searxng.${DOMAIN}`.
 
 ## Setup
 
-Copy `.env.example` to `.env`, replace `SEARXNG_SECRET`, ensure `webgateway` exists, and run `docker compose --env-file .env up -d`. Valkey is private and is used for rate limiting/cache state. The image is pinned via `SEARXNG_VERSION` (currently `2026.8.22-9fea41204`, the 2026-12-13 build); bump it deliberately, not with `latest`.
+Copy `.env.example` to `.env`, replace `SEARXNG_SECRET`, ensure `webgateway` exists, and run `docker compose --env-file .env up -d`. Valkey is private and is used for rate limiting/cache state. The image is pinned via `SEARXNG_VERSION` (currently `2026.12.12-24d2ed53d`, the latest stable release as of 2026-12-13); bump it deliberately, not with `latest`.
 
-The web-search MCP requires SearXNG's JSON response format. The live `config/settings.yml` is git-ignored because it holds the `secret_key`; the redacted reference copy `config/settings.yml.example` is tracked in git, so engine, timeout and language changes are reviewable — keep the two in sync. Current configuration (verified 2026-12-13 against 2026.8.22-9fea41204):
+The web-search MCP requires SearXNG's JSON response format. The live `config/settings.yml` is git-ignored because it holds the `secret_key`; the redacted reference copy `config/settings.yml.example` is tracked in git, so engine, timeout and language changes are reviewable — keep the two in sync. Current configuration (verified 2026-12-13 against 2026.12.12-24d2ed53d):
 
 ```yaml
+general:
+  contact_url: "mailto:54501936+rafasmour@users.noreply.github.com"
+  # required since 2026.12.12 by the wikipedia/openstreetmap/wikidata engines
+  # (Wikimedia API policy); sent as part of the User-Agent (mailto: stripped).
+  # Swap for any contact you prefer.
+
 search:
   formats:
     - html
@@ -71,7 +77,7 @@ Engine notes (tested from this server's IP on 2026-12-13 with a 12 s budget):
 - `google` (scraping), qwant, yahoo, yep and mojeek remain blocked or empty
   from this IP (earlier tests, unchanged).
 
-Locale (verified against 2026.8.22 source, 2026-12-13): `search.default_lang: el`
+Locale (re-verified against 2026.12.12, 2026-12-13): `search.default_lang: el`
 is the default language preference for sessions that have not chosen one —
 queries with no `language` param (including the web-search MCP's defaults) get
 Greek. The preferences page offers `el` and `el-GR` as search languages and
@@ -97,6 +103,33 @@ suspended by SearXNG for a cooldown; persistent offenders can be disabled in
    `disabled: true` in `config/settings.yml` and restart.
 3. Keep `searxng/config/settings.yml.example` in sync; the tracked copy makes
    the removal reviewable.
+
+## Version bump 2026-12-13: 2026.8.22 → 2026.12.12
+
+Latest stable release at the time (`2026.12.12-24d2ed53d`; its Docker digest
+is identical to `searxng/searxng:latest` — verified via the Docker Hub tags
+API; the project publishes no GitHub releases). Migration notes:
+
+- **`general.contact_url` is now required** by the wikipedia, openstreetmap
+  and wikidata engines (Wikimedia API policy): without it those engines fail
+  to register at startup. Set in the live `config/settings.yml` (tracked
+  example carries a placeholder); the value is sent as part of the User-Agent
+  (`mailto:` prefix stripped).
+- Search behavior re-verified against the pre-bump baseline: Greek person
+  query returns the YouTube channel as #1 (3 results, ~1 s; `language=en`
+  override: 2 results, same top hits — the count delta vs. the 3-result
+  baseline is engine-side variability, not a regression), locality query
+  returns 8 Greek-relevant hits, and the wikipedia engine answers via
+  `el.wikipedia.org`. duckduckgo still CAPTCHA-walls this IP.
+- Benign startup noise: `ahmia`/`torch` (Tor-only onion engines) fail to
+  register and are marked inactive by the loader — not in the tuned engine
+  set and unusable without Tor anyway. The `missing config file:
+  /etc/searxng/limiter.toml` warning is cosmetic — `limiter.py` is unchanged
+  since 2026.8.22 and the bundled defaults apply.
+- Upstream default engine-set changes: `startpage`/`mojeek` became `inactive`
+  upstream (Proof-of-Work CAPTCHA), matching this instance's config; several
+  image engines toggled their `disabled` state. The tuned general-search set
+  (google cse, duckduckgo, wikipedia, hackernews, huggingface) is unaffected.
 
 ## Backup and important notes
 
