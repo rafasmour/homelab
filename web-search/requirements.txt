@@ -1,4 +1,6 @@
-mcp>=1.12,<2
+httpx>=0.28,<0.30
 markdownify>=1.1,<2
+mcp>=1.12,<2
+pypdf>=6,<8
 trafilatura>=2.0,<3
 uvicorn>=0.32,<1

@@ -2,7 +2,7 @@ import os
 
 from app.extract_main import ExtractMainContent, TrafilaturaMainContent
 from app.fetch_headers import CurlRecommendedHeaders, FetchHeaders
-from app.fetch_website import CurlFetchWebsite, FetchWebsite
+from app.fetch_website import FetchWebsite, HttpxFetchWebsite
 from app.html_to_markdown import HTMLToMarkdown, MarkdownifyHtmlToMarkdown
 from app.search_engine import SearchEngine, SearxngSearchEngine
 from app.url_guard import AllowPrivateGuard, PublicOnlyGuard, UrlGuard
@@ -12,7 +12,10 @@ _HEADERS: dict[str, type[FetchHeaders]] = {
     "curl_recommended": CurlRecommendedHeaders,
 }
 _FETCHERS: dict[str, type[FetchWebsite]] = {
-    "curl": CurlFetchWebsite,
+    "httpx": HttpxFetchWebsite,
+    # Legacy selector: existing .env files still say curl, but the subprocess
+    # curl client is gone — the name now selects the httpx client.
+    "curl": HttpxFetchWebsite,
 }
 _ENGINES: dict[str, type[SearchEngine]] = {
     "searxng": SearxngSearchEngine,
@@ -45,7 +48,7 @@ def _guard_from_env() -> UrlGuard:
 
 def build_from_env() -> WebTools:
     headers = _select("FETCH_HEADERS", "curl_recommended", _HEADERS)()
-    fetcher = _select("FETCH_WEBSITE", "curl", _FETCHERS)(headers, _guard_from_env())
+    fetcher = _select("FETCH_WEBSITE", "httpx", _FETCHERS)(headers, _guard_from_env())
     engine = _select("SEARCH_ENGINE", "searxng", _ENGINES)()
     extractor = _select("EXTRACT_MAIN_CONTENT", "trafilatura", _EXTRACTORS)()
     markdown = _select("HTML_TO_MARKDOWN", "markdownify", _MARKDOWNERS)()

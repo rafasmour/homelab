@@ -162,6 +162,8 @@ wger/static/
 !web-search/requirements.txt
 !web-search/app/
 !web-search/app/*.py
+!web-search/tests/
+!web-search/tests/*.py
 !n8n/Dockerfile
 !n8n/.dockerignore
 !n8n/scripts/

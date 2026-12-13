@@ -1,10 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
+import io
 import logging
 import os
 import re
 import threading
 import time
+
+from pypdf import PdfReader
 
 from app.extract_main import ExtractMainContent
 from app.feed_to_markdown import NotAFeed, feed_to_markdown
@@ -15,6 +18,13 @@ from app.search_engine import SearchEngine, SearchHit
 _HTML_TYPES = {"text/html", "application/xhtml+xml"}
 _FEED_TYPES = {"application/rss+xml", "application/atom+xml", "application/xml", "text/xml"}
 _TEXT_TYPES = {"text/plain", "text/markdown", "application/json"}
+_PDF_TYPES = {"application/pdf", "application/x-pdf"}
+_PDF_MAGIC = b"%PDF-"
+# PDF text caps: search excerpts only need the start of a document; a full read
+# takes the first _PDF_MAX_PAGES pages and stops accumulating at _PDF_MAX_CHARS.
+_PDF_MAX_PAGES = 200
+_EXCERPT_PDF_PAGES = 25
+_PDF_MAX_CHARS = 500_000
 _LOG = logging.getLogger("web_search")
 _MAX_BATCH = 20
 _PARSE_LOCK = threading.Lock()
@@ -37,6 +47,31 @@ _EXCERPT_MARKDOWN_CHARS = 50_000
 
 class UnsupportedContent(ValueError):
     pass
+
+
+def _pdf_to_text(body: bytes, max_pages: int) -> tuple[str, str]:
+    """Extract text from a PDF (first max_pages pages). Returns (metadata title, text)."""
+    try:
+        reader = PdfReader(io.BytesIO(body))
+        if reader.is_encrypted:
+            reader.decrypt("")
+        title = ""
+        if reader.metadata is not None:
+            title = str(reader.metadata.title or "").strip()
+        parts: list[str] = []
+        total = 0
+        for page in reader.pages[:max_pages]:
+            try:
+                piece = page.extract_text() or ""
+            except Exception:  # a corrupt page must not sink the whole document
+                piece = ""
+            parts.append(piece)
+            total += len(piece)
+            if total >= _PDF_MAX_CHARS:
+                break
+        return title, "\n\n".join(parts).strip()
+    except Exception as exc:
+        raise ValueError(f"could not read PDF: {exc}") from exc
 
 
 @dataclass(frozen=True)
@@ -66,8 +101,17 @@ class PageReader:
         pages and skips title extraction (search results already have one)."""
         result = self._fetcher.fetch(url, time_budget)
         media = result.media_type
-        text = result.text()
-        if media in _HTML_TYPES or (not media and text.lstrip()[:1] == "<"):
+        if media in _PDF_TYPES or (
+            media in ("", "application/octet-stream", "binary/octet-stream")
+            and result.body.startswith(_PDF_MAGIC)
+        ):
+            title, body = _pdf_to_text(result.body, _EXCERPT_PDF_PAGES if excerpt else _PDF_MAX_PAGES)
+            if not body.strip():
+                raise ValueError(
+                    "PDF has no extractable text (scanned PDFs need OCR or a rendering step)"
+                )
+        elif media in _HTML_TYPES or (not media and result.text().lstrip()[:1] == "<"):
+            text = result.text()
             parse_cap = _EXCERPT_PARSE_CHARS if excerpt else _FULL_PARSE_CHARS
             markdown_cap = _EXCERPT_MARKDOWN_CHARS if excerpt else _FULL_MARKDOWN_CHARS
             text = _SCRIPT_STYLE.sub("", text)[:parse_cap]
@@ -79,13 +123,14 @@ class PageReader:
                 with _PARSE_LOCK:
                     title, body = feed_to_markdown(result.body)
             except NotAFeed:
-                title, body = "", text.strip()
+                title, body = "", result.text().strip()
         elif not media or media in _TEXT_TYPES or media.endswith("+json"):
             title = ""
-            body = text.strip()
+            body = result.text().strip()
         else:
             raise UnsupportedContent(
-                f"unsupported content type {media!r}; only HTML, plain text, markdown, JSON and RSS/Atom feeds can be read"
+                f"unsupported content type {media!r}: only HTML, plain text, markdown, JSON, "
+                "RSS/Atom feeds and PDFs can be read; images and other binary files are not"
             )
         if not body:
             raise ValueError("empty page")
@@ -104,7 +149,7 @@ class PageReader:
             futures = [pool.submit(self._read_safe, url, deadline, excerpt) for url in urls]
             done, _ = wait(futures, timeout=None if deadline is None else deadline + _PARSE_GRACE)
         finally:
-            # Do not block on stragglers; their curl calls end at the same budget.
+            # Do not block on stragglers; their httpx requests end at the same budget.
             pool.shutdown(wait=False, cancel_futures=True)
         return [
             future.result() if future in done else TimeoutError(f"not read within {deadline:g}s")
@@ -133,10 +178,10 @@ class WebSearchTool:
         self._default_n = int(os.environ.get("WEB_SEARCH_RESULT_COUNT") or "5")
         self._max_n = int(os.environ.get("WEB_SEARCH_MAX_RESULTS") or "8")
         self._excerpt_chars = int(os.environ.get("WEB_SEARCH_EXCERPT_CHARS") or "1200")
-        self._deadline = float(os.environ.get("WEB_SEARCH_FETCH_DEADLINE") or "2")
+        self._deadline = float(os.environ.get("WEB_SEARCH_FETCH_DEADLINE") or "15")
         # Overall budget (seconds) for search + page reads: pages get whatever
         # is left of it, at most the per-page deadline and at least 0.5 s.
-        self._budget = float(os.environ.get("WEB_SEARCH_TOTAL_BUDGET") or "3")
+        self._budget = float(os.environ.get("WEB_SEARCH_TOTAL_BUDGET") or "25")
         # Repeat queries inside this many seconds are answered from memory.
         self._cache_ttl = float(os.environ.get("WEB_SEARCH_CACHE_TTL") or "300")
         self._cache: dict[tuple[str, int, str | None], tuple[float, str]] = {}

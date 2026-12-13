@@ -1,7 +1,7 @@
 # Web search MCP
 
 Private Streamable HTTP MCP server that searches the web or reads a known
-URL, fetches pages with curl, extracts the main article, and returns markdown.
+URL, fetches pages with httpx, extracts the main article, and returns markdown.
 Hermes and Open WebUI call `http://web-search-mcp:8000/mcp`. Open WebUI's
 built-in web search can also use the REST endpoints `/search` and `/fetch`.
 There is no Traefik route and no Homepage entry.
@@ -17,9 +17,10 @@ There is no Traefik route and no Homepage entry.
 | `GET /healthz` | Unauthenticated health check. |
 
 HTML is converted to markdown. `text/plain`, `text/markdown` and JSON are
-returned as-is. PDFs, images and other binary types return an error.
-`fetch_url` and `/fetch` documents are capped at `WEB_FETCH_MAX_CHARS`
-(default 20000); `max_chars` can only lower that cap.
+returned as-is. PDFs return their extracted text (first ~200 pages, still
+capped at `WEB_FETCH_MAX_CHARS`); images and other binary types return a
+classified error. `fetch_url` and `/fetch` documents are capped at
+`WEB_FETCH_MAX_CHARS` (default 20000); `max_chars` can only lower that cap.
 
 `web_search` returns only excerpts, so a model does not receive a page twice
 when it later calls `fetch_url`. Each result carries the first
@@ -42,12 +43,12 @@ google cse answers in under 1 s, so 2 s and 12 s return identical counts
 (person 3, locality 8) — the 12 s budget is headroom against slow engines,
 not a current difference. Result
 pages are read in parallel (`WEB_SEARCH_FETCH_WORKERS`, default 8) with a single attempt and a
-shared `WEB_SEARCH_FETCH_DEADLINE` (default 2 seconds, redirects included, shortened so search + pages stay
-within `WEB_SEARCH_TOTAL_BUDGET`, default 3 seconds).
+shared `WEB_SEARCH_FETCH_DEADLINE` (default 15 seconds, redirects included, shortened so search + pages stay
+within `WEB_SEARCH_TOTAL_BUDGET`, default 25 seconds).
 A page that misses the deadline is listed with its snippet and
 `[page not read: ...]`. The SearXNG stage takes at most
 `SEARXNG_TIMEOUT_LIMIT` seconds and is typically about 1 s; a full
-`web_search` call adds the page-read budget on top (about 3 s typically).
+`web_search` call adds the page-read budget on top (a few seconds typically).
 Identical `web_search` calls within `WEB_SEARCH_CACHE_TTL`
 (default 300 s) are answered from an in-process cache (SearXNG itself has no
 result cache; its valkey only holds engine/limiter state). `fetch_url`
@@ -74,7 +75,19 @@ Open WebUI must share a Docker network with this container.
 The process is not tied to one search engine. A composition root wires
 `SearchEngine`, `FetchHeaders`, `FetchWebsite`, `ExtractMainContent`, and
 `HTMLToMarkdown` from environment selectors. Missing selectors use SearXNG,
-curl recommended headers, curl fetch, trafilatura, and markdownify.
+the recommended browser-like headers, the httpx fetch client, trafilatura,
+and markdownify. The legacy `FETCH_WEBSITE=curl` selector still works and
+selects the httpx client (the subprocess curl client is gone).
+
+The httpx fetch client bounds every request with `FETCH_MAX_TIME` (default
+30 s per hop) and `FETCH_MAX_FILESIZE` (default 50 MB), and retries timeout,
+5xx and 429 responses with backoff (`FETCH_RETRY`, default 2) when no deadline
+is given; a `Retry-After` longer than 10 s is reported to the caller instead
+of waited out. `FETCH_HOST_TIMEOUTS` raises the timeout for slow hosts, e.g.
+`philology.upatras.gr=30`. Failures are classified and surfaced as readable
+messages — timed out, blocked (401/403 or anti-bot walls), rate-limited (with
+the retry-after time), not found, server error, too large — instead of one
+opaque fetch failure.
 
 Pages that need JavaScript will fail; this image has no browser.
 
@@ -178,12 +191,14 @@ The container sits on `mcp` and `webgateway`, so it can reach other
 internal services. With `FETCH_ALLOW_PRIVATE=false` (the default), every URL
 is resolved before fetching and refused if any address is private, loopback,
 link-local, CGNAT, multicast, reserved or otherwise not globally routable.
-curl does not follow redirects itself: the service follows each redirect hop,
-checks it again, and pins curl to the checked address with `--resolve`, so DNS
-rebinding cannot swap in an internal address. This applies to `fetch_url`,
-`/fetch` and the pages `web_search` reads. SearXNG itself is queried directly
-and is not affected. Set `FETCH_ALLOW_PRIVATE=true` only if the tools must
-read internal hosts.
+The client does not follow redirects itself: the service follows each redirect
+hop, checks it again, and pins the connection to the checked address (the wire
+URL's host is rewritten to the resolved IP while the original Host header and
+the TLS certificate check stay on the hostname — the httpx equivalent of curl
+`--resolve`), so DNS rebinding cannot swap in an internal address. This applies
+to `fetch_url`, `/fetch` and the pages `web_search` reads. SearXNG itself is
+queried directly and is not affected. Set `FETCH_ALLOW_PRIVATE=true` only if
+the tools must read internal hosts.
 
 ## Storage and backups
 
@@ -204,4 +219,12 @@ docker compose --env-file web-search/.env -f web-search/docker-compose.yml confi
 docker compose --env-file web-search/.env -f web-search/docker-compose.yml ps
 docker compose --env-file hermes/.env -f hermes/docker-compose.yml exec hermes \
   hermes mcp test web_search
+```
+
+Unit tests (mocked network, no real sites; Python 3.12 + the runtime
+requirements):
+
+```bash
+docker run --rm -v "$PWD":/src -w /src python:3.12-slim \
+  sh -c "pip install -q -r requirements.txt pytest && python -m pytest tests -q"
 ```
