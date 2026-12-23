@@ -1,0 +1,103 @@
+# llama-swap: one address for the models on the GPU, all served by Radiance (../radiance).
+# Reference: https://github.com/mostlygeek/llama-swap (docs/config.example.yaml, release v280). The engines run as sibling
+# containers through the host's Docker socket. Edit this file in place (it is a single-file mount); llama-swap reloads it.
+
+healthCheckTimeout: 600
+logLevel: info
+includeAliasesInList: true     # /v1/models lists the aliases too
+apiKeys:
+  - "${env.LLAMA_API_KEY}"
+
+hooks:
+  on_startup:
+    preload:
+      - qwen-4-35b-a3b-multi   # production default
+
+models:
+  # Qwen4: 3 chats sharing about 532K tokens.
+  qwen-4-35b-a3b-multi:
+    name: Qwen4 35B-A3B (3-bit, 3 chats, 177K each)
+    cmd: >-
+      sh -c 'docker rm -f radiance-qwen4-multi >/dev/null 2>&1;
+      export RADIANCE_API_KEY="$LLAMA_API_KEY";
+      exec docker run --rm --init --name radiance-qwen4-multi --network llama-swap_backend
+      --device /dev/kfd --device /dev/dri --group-add 44 --group-add 991
+      --ulimit memlock=-1:-1 --memory 9g --memory-swap 9g --cap-drop ALL
+      --security-opt seccomp=/config/radiance/seccomp-radiance.json
+      -e RADIANCE_API_KEY
+      -v /home/tom/docker/homelab/radiance/models:/m:ro
+      -v /home/tom/docker/homelab/radiance:/c:ro
+      stilldeadcode/radiance:2.12.1 --config /c/qwen4-multi.yaml'
+    cmdStop: docker stop -t 60 radiance-qwen4-multi
+    proxy: http://radiance-qwen4-multi:8000
+    checkEndpoint: /health
+    ttl: 300                   # unload after 5 min idle
+
+  # Qwen4: one chat with the longest context. Alternating -multi and -single swaps engines (about a minute each time).
+  qwen-4-35b-a3b-single:
+    name: Qwen4 35B-A3B (3-bit, 1 chat, long context)
+    cmd: >-
+      sh -c 'docker rm -f radiance-qwen4-single >/dev/null 2>&1;
+      export RADIANCE_API_KEY="$LLAMA_API_KEY";
+      exec docker run --rm --init --name radiance-qwen4-single --network llama-swap_backend
+      --device /dev/kfd --device /dev/dri --group-add 44 --group-add 991
+      --ulimit memlock=-1:-1 --memory 9g --memory-swap 9g --cap-drop ALL
+      --security-opt seccomp=/config/radiance/seccomp-radiance.json
+      -e RADIANCE_API_KEY
+      -v /home/tom/docker/homelab/radiance/models:/m:ro
+      -v /home/tom/docker/homelab/radiance:/c:ro
+      stilldeadcode/radiance:2.12.1 --config /c/qwen4-single.yaml'
+    cmdStop: docker stop -t 60 radiance-qwen4-single
+    proxy: http://radiance-qwen4-single:8000
+    checkEndpoint: /health
+    ttl: 300                   # unload after 5 min idle
+
+  # Glimmer: 3 chats sharing about 841K tokens. It thinks at its highest level unless a request sets reasoning_effort.
+  muse-glimmer-1.5-30b-multi:
+    name: Muse Glimmer 1.5 30B (4-bit, 3 chats, 280K each)
+    cmd: >-
+      sh -c 'docker rm -f radiance-glimmer-multi >/dev/null 2>&1;
+      export RADIANCE_API_KEY="$LLAMA_API_KEY";
+      exec docker run --rm --init --name radiance-glimmer-multi --network llama-swap_backend
+      --device /dev/kfd --device /dev/dri --group-add 44 --group-add 991
+      --ulimit memlock=-1:-1 --memory 10g --memory-swap 10g --cap-drop ALL
+      --security-opt seccomp=/config/radiance/seccomp-radiance.json
+      -e RADIANCE_API_KEY
+      -v /home/tom/docker/homelab/radiance/models:/m:ro
+      -v /home/tom/docker/homelab/radiance:/c:ro
+      stilldeadcode/radiance:2.12.1 --config /c/glimmer-multi.yaml'
+    cmdStop: docker stop -t 60 radiance-glimmer-multi
+    proxy: http://radiance-glimmer-multi:8000
+    checkEndpoint: /health
+    ttl: 300                   # unload after 5 min idle
+    useModelName: muse-glimmer-1.5-30b-multi   # Radiance knows only this name; the aliases are rewritten to it
+    aliases: [muse-glimmer-1.5-30b]
+
+  # Glimmer: one chat with the whole 841K tokens.
+  muse-glimmer-1.5-30b-single:
+    name: Muse Glimmer 1.5 30B (4-bit, 1 chat, 841K)
+    cmd: >-
+      sh -c 'docker rm -f radiance-glimmer-single >/dev/null 2>&1;
+      export RADIANCE_API_KEY="$LLAMA_API_KEY";
+      exec docker run --rm --init --name radiance-glimmer-single --network llama-swap_backend
+      --device /dev/kfd --device /dev/dri --group-add 44 --group-add 991
+      --ulimit memlock=-1:-1 --memory 10g --memory-swap 10g --cap-drop ALL
+      --security-opt seccomp=/config/radiance/seccomp-radiance.json
+      -e RADIANCE_API_KEY
+      -v /home/tom/docker/homelab/radiance/models:/m:ro
+      -v /home/tom/docker/homelab/radiance:/c:ro
+      stilldeadcode/radiance:2.12.1 --config /c/glimmer-single.yaml'
+    cmdStop: docker stop -t 60 radiance-glimmer-single
+    proxy: http://radiance-glimmer-single:8000
+    checkEndpoint: /health
+    ttl: 300                   # unload after 5 min idle
+
+groups:
+  gpu:
+    swap: true                 # one engine at a time, the 20 GiB card fits one
+    exclusive: true
+    members:
+      - qwen-4-35b-a3b-multi
+      - qwen-4-35b-a3b-single
+      - muse-glimmer-1.5-30b-multi
+      - muse-glimmer-1.5-30b-single

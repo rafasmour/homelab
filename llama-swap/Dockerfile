@@ -9,8 +9,4 @@ RUN set -e; f=llama-swap_${LLAMA_SWAP_VERSION}_linux_amd64.tar.gz; \
     wget -q -O /tmp/$f https://github.com/mostlygeek/llama-swap/releases/download/v${LLAMA_SWAP_VERSION}/$f; \
     echo "$LLAMA_SWAP_SHA256  /tmp/$f" | sha256sum -c -; \
     tar -xzf /tmp/$f -C /usr/local/bin llama-swap; rm /tmp/$f; llama-swap --version
-RUN apk add --no-cache python3
-COPY gen-config.py /app/gen-config.py
-# Start: write data/config.yaml from the template and the engines' /v1/models, keep it current in the background
-# (event-driven: engine container starts + the llama.cpp router's model events), then run llama-swap on the generated file (--watch-config reloads it).
-ENTRYPOINT ["sh", "-c", "python3 /app/gen-config.py --once && { python3 /app/gen-config.py --watch & } && exec llama-swap --config /data/config.yaml --listen 0.0.0.0:8080 --watch-config"]
+ENTRYPOINT ["llama-swap", "--config", "/config/config.yaml", "--listen", "0.0.0.0:8080", "--watch-config"]

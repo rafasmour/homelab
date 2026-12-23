@@ -18,7 +18,7 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [Homepage](homepage/README.md) | Homelab service dashboard | `${DOMAIN}` | Monitoring |
 | [Immich](immich/README.md) | Photo and video backup | `immich.${DOMAIN}` | Photos |
 | [llama.cpp](llama-cpp/README.md) | ROCm model router with an OpenAI-compatible API (reached through llama-swap), plus a Hugging Face GGUF download UI | `models.${DOMAIN}` | AI |
-| [llama-swap](llama-swap/README.md) | One OpenAI-compatible address for llama.cpp and Strata ([strata/](strata/Dockerfile): Qwen4-35B-A3B); starts the requested engine and stops the other (one GPU). Model names generated from the engines' `/v1/models` | `ai.${DOMAIN}` (API key required; also `http://llama-swap:8080/v1` on webgateway) | AI |
+| [llama-swap](llama-swap/README.md) | One OpenAI-compatible address for the local models, Qwen4-35B-A3B and Muse Glimmer 1.5 30B on Radiance ([radiance/](radiance/README.md)); starts the requested engine and stops the other (one GPU) | `ai.${DOMAIN}` (API key required; also `http://llama-swap:8080/v1` on webgateway) | AI |
 | [Loki](loki/README.md) | Log aggregation | `loki.${DOMAIN}` | Monitoring |
 | [Maps](maps/README.md) | Greece-only Valhalla routing and lean Pelias search, no web page (backend for Cardinal / Murena Maps search and directions) | `maps.${DOMAIN}` | Home |
 | [n8n](n8n/README.md) | Workflow automation | `n8n.${DOMAIN}` | Automation |
