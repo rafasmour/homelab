@@ -1,0 +1,63 @@
+services:
+  comfyui:
+    build:
+      context: .
+      args:
+        COMFYUI_VERSION: ${COMFYUI_VERSION:-v0.49.0}
+    image: comfyui-rocm:local
+    container_name: comfyui
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    # --fast-disk: read models from the disk instead of keeping them in RAM
+    command: ${COMFYUI_ARGS:---fast-disk}
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - "${VIDEO_GID:-44}"
+      - "${RENDER_GID:-991}"
+    # The host has 15 GB of RAM and runs many other stacks: a runaway job is killed here, not on the host.
+    mem_limit: ${COMFYUI_MEMORY:-8g}
+    memswap_limit: ${COMFYUI_MEMORY_SWAP:-10g}
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./data:/data
+      # Tracked workflows; they show up in the UI under Workflows.
+      - ./workflows:/data/user/default/workflows
+      # Refuse to start when the models folder is missing, instead of creating an empty one.
+      - type: bind
+        source: ${MODELS_DIR:?Set MODELS_DIR in .env}
+        target: /data/models
+        bind:
+          create_host_path: false
+    networks:
+      - webgateway
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8188/system_stats', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    labels:
+      kuma.comfyui.docker.name: "comfyui"
+      kuma.comfyui.docker.docker_host_name: local-docker-host
+      kuma.comfyui.docker.docker_container: comfyui
+      traefik.enable: "true"
+      traefik.docker.network: webgateway
+      traefik.http.routers.comfyui.rule: "Host(`comfyui.${DOMAIN:?Set DOMAIN in .env}`)"
+      traefik.http.routers.comfyui.entrypoints: websecure
+      traefik.http.routers.comfyui.tls.certresolver: myresolver
+      # No login, by the owner's choice (2026-12-23). ComfyUI can run code (custom nodes): keep this route on the LAN and VPN.
+      traefik.http.services.comfyui.loadbalancer.server.port: "8188"
+      homepage.group: AI
+      homepage.name: ComfyUI
+      homepage.icon: comfy-ui
+      homepage.href: "https://comfyui.${DOMAIN}"
+      homepage.description: Image and video generation (MiniMax H3).
+
+networks:
+  webgateway:
+    external: true
+    name: webgateway

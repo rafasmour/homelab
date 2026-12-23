@@ -25,6 +25,7 @@
 
 # Supported service folders. Add a matching `!service-name/` entry when a new
 # stack is created. Files inside remain ignored unless allowlisted separately.
+!comfyui/
 !docker-state-exporter/
 !databases/
 !docling/
@@ -228,3 +229,11 @@ databases/mariadb/
 !radiance/glimmer-multi.yaml
 !radiance/glimmer-single.yaml
 !radiance/seccomp-radiance.json
+
+# ComfyUI (MiniMax H3 image and video).
+!comfyui/Dockerfile
+!comfyui/README.md
+!comfyui/download-models.sh
+!comfyui/workflows/
+!comfyui/workflows/minimax_h3_image_test.json
+!comfyui/workflows/minimax_h3_video_test.json
