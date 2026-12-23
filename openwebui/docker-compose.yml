@@ -11,11 +11,11 @@ services:
       # Privacy: no community sharing (update checks and model downloads stay on).
       ENABLE_COMMUNITY_SHARING: "false"
 
-      # Connections by index: 0 llama-server, 1 Hermes default profile,
+      # Connections by index: 0 llama-swap, 1 Hermes default profile,
       # 2-16 Hermes specialist profiles (append new
       # profiles at the end so existing indexes keep their settings).
       OPENAI_API_BASE_URLS: >-
-        http://llama-server:8080/v1;
+        http://llama-swap:8080/v1;
         http://hermes:8642/v1;
         http://hermes:8642/p/nextcloud/v1;
         http://hermes:8642/p/finance/v1;

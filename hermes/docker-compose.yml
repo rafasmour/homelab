@@ -34,8 +34,8 @@ services:
       HERMES_UID: "${HERMES_UID:-1000}"
       HERMES_GID: "${HERMES_GID:-1000}"
       # First-boot seed (start.sh), then owned by config.yaml: model provider.
-      HERMES_INFERENCE_BASE_URL: "${HERMES_INFERENCE_BASE_URL:-http://llama-cpp:8080/v1}"
-      # Same value as LLAMA_API_KEY in llama-cpp/.env.
+      HERMES_INFERENCE_BASE_URL: "${HERMES_INFERENCE_BASE_URL:-http://llama-swap:8080/v1}"
+      # Same value as LLAMA_API_KEY in llama-swap/.env.
       LLAMA_API_KEY: "${LLAMA_API_KEY:?Set LLAMA_API_KEY in .env}"
       # Context Hermes plans for and the fraction of it at which it compacts.
       # The context must fit the preset's per-slot size.

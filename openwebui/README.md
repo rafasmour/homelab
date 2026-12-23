@@ -1,7 +1,7 @@
 # Open WebUI
 
 Open WebUI provides a browser interface for the OpenAI-compatible APIs exposed
-by [`llama-cpp`](../llama-cpp/README.md) and every
+by [`llama-swap`](../llama-swap/README.md) and every
 [Hermes](../hermes/README.md) profile. It also connects to the MCP tool servers
 on the `hermes-mcp` network and uses the web-search service for its built-in
 web search. Traefik publishes it at `https://webui.<DOMAIN>`.
@@ -10,7 +10,7 @@ web search. Traefik publishes it at `https://webui.<DOMAIN>`.
 
 - Docker Engine with Docker Compose
 - The external Docker networks `webgateway` and `hermes-mcp`
-- `llama-server:8080` on `webgateway`
+- `llama-swap:8080` on `webgateway`
 - The Hermes API at `hermes:8642` on `webgateway`
 - The MCP servers on `hermes-mcp`: `web-search-mcp`, `nextcloud-mcp`,
   `wger-mcp`, and `n8n-mcp`
@@ -28,7 +28,7 @@ cp .env.example .env
 | --- | --- |
 | `DOMAIN` | Creates the Traefik host rule `webui.<DOMAIN>` |
 | `OPEN_WEBUI_IMAGE_TAG` | Open WebUI image tag; pin a release such as `v0.11.4` |
-| `OPENAI_API_KEY` | Sent to the llama.cpp backend; any non-empty value |
+| `OPENAI_API_KEY` | llama-swap's API key (`LLAMA_API_KEY` in `../llama-swap/.env`) |
 | `HERMES_API_KEY` | Must match `hermes/.env` `API_SERVER_KEY`; used for every Hermes profile |
 | `ENABLE_SIGNUP` | `false`; set `true` only while creating the first admin |
 | `ENABLE_PERSISTENT_CONFIG` | `false` makes `docker-compose.yml` authoritative (see below) |
@@ -66,7 +66,7 @@ Open WebUI registers these OpenAI-compatible connections:
 
 | Index | URL | Models shown as |
 | --- | --- | --- |
-| 0 | `http://llama-server:8080/v1` | the router's model ids (no prefix) |
+| 0 | `http://llama-swap:8080/v1` | llama-swap's model ids (no prefix) |
 | 1 | `http://hermes:8642/v1` | `hermes.hermes-agent` |
 | 2-16 | `http://hermes:8642/p/<profile>/v1` | `hermes.<profile>` |
 
@@ -93,7 +93,7 @@ The chat UI uses `/v1/models` and `/v1/chat/completions`.
 | `wger` | `http://wger-mcp:8765/mcp` | Bearer `WGER_MCP_TOKEN` |
 | `n8n` | `http://n8n-mcp:3000/mcp` | Bearer `N8N_MCP_TOKEN` |
 
-Direct llama.cpp chats can call these tools. The Hermes models use their own
+Direct model chats can call these tools. The Hermes models use their own
 tools inside Hermes.
 
 ## Built-in web search
