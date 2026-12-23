@@ -220,6 +220,7 @@ databases/mariadb/
 !llama-swap/Dockerfile
 !llama-swap/docker-compose.yml
 !llama-swap/config.yaml
+!llama-swap/stop-comfyui.sh
 !llama-swap/.env.example
 !llama-swap/README.md
 !radiance/README.md

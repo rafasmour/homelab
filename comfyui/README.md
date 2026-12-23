@@ -12,7 +12,7 @@ ComfyUI release.
 1. Models live in `models/` (not in git). The container refuses to start if `MODELS_DIR` does not exist.
 2. Copy `.env.example` to `.env`.
 3. `./download-models.sh` (about 51 GB, resumable).
-4. `mkdir -p data/user/default/workflows` (else Docker creates it as root and ComfyUI cannot save its settings), then `docker compose up -d --build`
+4. `mkdir -p data/user/default/workflows` (else Docker creates it as root and ComfyUI cannot save its settings), then `docker compose build comfyui`, and start llama-swap
 
 ## Models
 
@@ -45,14 +45,18 @@ image takes about 20 s, but the video took 245 s and the container held about 8 
 
 ## Sharing the GPU
 
-ComfyUI and the LLM engines each need most of the card. Before generating, let llama-swap unload its engine
-(5 minutes idle) or run `docker stop llama-swap`; afterwards `docker start llama-swap`. To make ComfyUI drop its
-models, use Unload Models in the UI or `docker restart comfyui`.
+[llama-swap](../llama-swap/README.md) starts and stops this container (`comfyui_auto`), so ComfyUI and an LLM engine never hold
+the card together. Do not start it with `docker compose up`.
+
+- Opening the page stops the LLM engine and starts ComfyUI (about 20 s).
+- A chat request takes the card back, but only after the running and queued renders finish (at most an hour). The request waits.
+- After that an open tab reports a lost connection; reload it. ComfyUI also stops after 30 minutes without requests.
+- Changes to `docker-compose.yml` or `.env` apply at its next start: `docker stop comfyui` when nothing is rendering.
 
 ## Authentication and important notes
 
 The route has no login, by the owner's choice. ComfyUI can run arbitrary code through custom nodes, so keep port 443 off the
-internet: only the LAN and WireGuard may reach it. Any container on `webgateway` can still reach `comfyui:8188` without a password. The container runs as a
+internet: only the LAN and WireGuard may reach it. Traefik adds llama-swap's API key for this address; ComfyUI itself is only on llama-swap's own network. The container runs as a
 normal user without capabilities or the Docker socket.
 
 Back up `.env`, `workflows/` and `data/` (`output`, `input`, `user`, `custom_nodes`). Models can be downloaded again.

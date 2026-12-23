@@ -11,6 +11,14 @@ services:
     image: llama-swap-docker:local
     container_name: llama-swap
     restart: unless-stopped
+    # Engines left over from a crash would still hold the GPU: remove them before the first one starts.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        docker rm -f comfyui radiance-qwen4-multi radiance-qwen4-single radiance-glimmer-multi radiance-glimmer-single >/dev/null 2>&1;
+        exec llama-swap --config /config/config.yaml --listen 0.0.0.0:8080 --watch-config
+    stop_grace_period: 90s
     environment:
       # Clients must send this key; llama-swap passes the header on to the engines, which check it too.
       LLAMA_API_KEY: "${LLAMA_API_KEY:?Set LLAMA_API_KEY in .env (shared by the engines, Hermes and Open WebUI)}"
@@ -19,6 +27,9 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./config.yaml:/config/config.yaml:ro
       - ../radiance:/config/radiance:ro   # the Docker CLI reads the seccomp profile here
+      - ./stop-comfyui.sh:/config/stop-comfyui.sh:ro
+      # Same path as on the host: `docker compose` resolves ComfyUI's relative volumes against it.
+      - /home/tom/docker/homelab/comfyui:/home/tom/docker/homelab/comfyui:ro
     networks:
       - webgateway
       - backend
@@ -34,7 +45,17 @@ services:
       traefik.http.routers.llama-swap.rule: "Host(`ai.${DOMAIN:?Set DOMAIN in .env}`)"
       traefik.http.routers.llama-swap.entrypoints: websecure
       traefik.http.routers.llama-swap.tls.certresolver: myresolver
+      traefik.http.routers.llama-swap.service: llama-swap
       traefik.http.services.llama-swap.loadbalancer.server.port: "8080"
+      # ComfyUI's page, through llama-swap so that it never shares the GPU with an engine. No login, by the owner's choice
+      # (2026-12-23): Traefik adds the API key. ComfyUI can run code (custom nodes): keep this route on the LAN and VPN.
+      traefik.http.routers.comfyui.rule: "Host(`comfyui.${DOMAIN}`)"
+      traefik.http.routers.comfyui.entrypoints: websecure
+      traefik.http.routers.comfyui.tls.certresolver: myresolver
+      traefik.http.routers.comfyui.service: llama-swap
+      traefik.http.routers.comfyui.middlewares: comfyui-key,comfyui-prefix
+      traefik.http.middlewares.comfyui-key.headers.customrequestheaders.Authorization: "Bearer ${LLAMA_API_KEY}"
+      traefik.http.middlewares.comfyui-prefix.addprefix.prefix: /comfyui
       homepage.group: AI
       homepage.name: llama-swap
       homepage.icon: mdi-brain

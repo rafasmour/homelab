@@ -1,4 +1,4 @@
-# llama-swap: one address for the models on the GPU, all served by Radiance (../radiance).
+# llama-swap: one address for everything that uses the GPU: the models on Radiance (../radiance) and ComfyUI (../comfyui).
 # Reference: https://github.com/mostlygeek/llama-swap (docs/config.example.yaml, release v280). The engines run as sibling
 # containers through the host's Docker socket. Edit this file in place (it is a single-file mount); llama-swap reloads it.
 
@@ -92,6 +92,21 @@ models:
     checkEndpoint: /health
     ttl: 300                   # unload after 5 min idle
 
+  # ComfyUI (web page, not an API model): https://comfyui.<DOMAIN> arrives here as /comfyui/. The name comfyui_auto is fixed by
+  # llama-swap. Its settings are in ../comfyui/docker-compose.yml.
+  comfyui_auto:
+    name: ComfyUI (MiniMax H3 images and video)
+    unlisted: true             # not in /v1/models
+    cmd: >-
+      sh -c 'docker rm -f comfyui >/dev/null 2>&1;
+      exec docker compose --project-directory /home/tom/docker/homelab/comfyui
+      run --rm -T --name comfyui comfyui'
+    cmdStop: /config/stop-comfyui.sh   # waits for the running and queued renders
+    unloadTimeout: 3600        # longest wait for them, then it is killed
+    proxy: http://comfyui:8188
+    checkEndpoint: /system_stats
+    ttl: 1800                  # watching a render does not count as activity; a chat request takes the GPU sooner anyway
+
 groups:
   gpu:
     swap: true                 # one engine at a time, the 20 GiB card fits one
@@ -101,3 +116,4 @@ groups:
       - qwen-4-35b-a3b-single
       - muse-glimmer-1.5-30b-multi
       - muse-glimmer-1.5-30b-single
+      - comfyui_auto

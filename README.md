@@ -8,7 +8,7 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 
 | Service | Description | Public route | Homepage group |
 | --- | --- | --- | --- |
-| [ComfyUI](comfyui/README.md) | Image and video generation on the RX 7900 XT (MiniMax H3, two test workflows). Shares the one GPU with llama-swap: stop one before using the other | `comfyui.${DOMAIN}` (private network only) | AI |
+| [ComfyUI](comfyui/README.md) | Image and video generation on the RX 7900 XT (MiniMax H3, two test workflows). llama-swap starts and stops it, so it never shares the GPU with an LLM | `comfyui.${DOMAIN}` (private network only) | AI |
 | [Databases](databases/README.md) | Shared Postgres 17 (immich, wger, n8n, hindsight) and MariaDB (Nextcloud); start before the apps | Private only | Not listed |
 | [Docker state exporter](docker-state-exporter/README.md) | Prometheus metrics for container state, health and restarts | Private only | Not listed |
 | [Docling](docling/README.md) | Document parsing API (PDF/Office/images to Markdown/JSON), CPU-only, no auth | Private only | Not listed |
