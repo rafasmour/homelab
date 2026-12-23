@@ -2,7 +2,7 @@
 # One-shot health picture of the host: the checks done by hand before and after
 # loading models or recreating stacks. Read-only.
 #
-#   scripts/resources.sh              VRAM, RAM/swap, router state, top containers by memory,
+#   scripts/resources.sh              VRAM, RAM/swap, LLM engine, top containers by memory,
 #                                     stopped/restarting containers and leftovers
 #   scripts/resources.sh --short      VRAM, RAM/swap and loaded models only
 #
@@ -24,7 +24,7 @@ if [ -n "$best" ]; then
   awk -v u="$u" -v t="$bt" 'BEGIN { printf "VRAM   %.2f / %.2f GiB used, %.2f GiB free\n", u/2^30, t/2^30, (t-u)/2^30 }'
 else echo "VRAM   no readable /sys/class/drm card"; fi
 free -m | awk '/^Mem:/ { printf "RAM    %d / %d MiB used, %d MiB available\n", $3, $2, $7 } /^Swap:/ { printf "Swap   %d / %d MiB used\n", $3, $2 }'
-printf 'Router loaded: %s\n' "$("$ROOT/scripts/llama-router.sh" loaded 2>/dev/null | paste -sd, - || true)"
+printf 'LLM engine: %s\n' "$(docker ps --filter name='^radiance-' --format '{{.Names}} ({{.Status}})' | paste -sd, -)"
 [ "$SHORT" = 0 ] || exit 0
 
 echo; echo "Top containers by memory:"

@@ -45,6 +45,8 @@ deleteRules:
     uid: n8n-workflow-drift
   - orgId: 1
     uid: n8n-drift-check-not-running
+  - orgId: 1
+    uid: llama-router-backend-unreachable   # llama.cpp retired 2026-12-23
 
 contactPoints:
   # Nextcloud Talk room "Grafana", posted to as the Nextcloud user "grafana".

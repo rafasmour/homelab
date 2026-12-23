@@ -598,7 +598,7 @@ groups:
     labels:
       severity: critical
     annotations:
-      summary: The kernel OOM killer ran {{ humanize $values.A.Value }} time(s) in the last hour. Check llama-server and VRAM/RAM.
+      summary: The kernel OOM killer ran {{ humanize $values.A.Value }} time(s) in the last hour. Check the running model engine and VRAM/RAM.
   - uid: memory-pressure
     title: Memory pressure high
     condition: C
@@ -1069,51 +1069,6 @@ groups:
   folder: Homelab alerts
   interval: 1m
   rules:
-  # The llama.cpp router keeps proxying to a model instance that stopped
-  # accepting connections (2026-10-31 22:58 → 2026-11-01 08:00: every Hermes
-  # cron run and chat failed with "HTTP 500: proxy error"). The line never
-  # appeared in the week before outside that outage. A restart of llama-server
-  # clears it.
-  - uid: llama-router-backend-unreachable
-    title: llama.cpp model backend unreachable
-    condition: C
-    data:
-    - refId: A
-      relativeTimeRange:
-        from: 600
-        to: 0
-      datasourceUid: loki
-      model:
-        refId: A
-        expr: 'sum by (container_name) (count_over_time({container_name="llama-server"} |= `http client error: Could not establish connection` [10m]))'
-        queryType: instant
-        datasource:
-          type: loki
-          uid: loki
-    - refId: C
-      relativeTimeRange:
-        from: 0
-        to: 0
-      datasourceUid: __expr__
-      model:
-        refId: C
-        type: threshold
-        expression: A
-        datasource:
-          type: __expr__
-          uid: __expr__
-        conditions:
-        - evaluator:
-            type: gt
-            params:
-            - 2
-    noDataState: OK
-    execErrState: Error
-    for: 5m
-    labels:
-      severity: critical
-    annotations:
-      summary: 'llama-server could not reach a loaded model instance {{ humanize $values.A.Value }} times in 10 min ("proxy error: Could not establish connection"); Hermes chats and cron jobs are failing. Restarting llama-server reloads the model.'
   # Failed Hermes cron jobs (any profile). The scheduler logs each failure as
   # "ERROR cron.scheduler: Job '<name>' failed: ..."; Loki holds every such
   # line 5 times (one per log stream), so > 5 in an hour means at least two

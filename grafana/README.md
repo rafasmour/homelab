@@ -24,7 +24,7 @@ Alerts are provisioned from `provisioning/alerting/`. Notifications go to the Ne
 | Memory and CPU | available RAM < 10 % / < 5 %, swap > 80 %, any OOM kill, memory pressure > 10 %, 15-minute load > 1.5× threads |
 | Containers (from `docker-state-exporter`) | a container with restart policy `always`/`unless-stopped` not running for 2 min, a one-shot container exiting non-zero, more than 2 restarts in 15 min, health check failing for 3 min, last stop was an OOM kill |
 | Host and services | host rebooted, clock not NTP-synced, Prometheus target down, Uptime Kuma monitor down |
-| AI services (Loki) | `llama-server` logs `Could not establish connection` more than twice in 10 min for 5 min: the router is proxying to a dead model instance (critical); Hermes cron jobs failing (`ERROR cron.scheduler: Job … failed`, > 5 lines in 1 h, i.e. at least two failed runs; warning) |
+| AI services (Loki) | Hermes cron jobs failing (`ERROR cron.scheduler: Job … failed`, > 5 lines in 1 h, i.e. at least two failed runs; warning) |
 
 Not covered: EDAC memory errors and RAID (no such devices), and host network links (node-exporter runs in its own network namespace, so its `eth0` is the container's).
 

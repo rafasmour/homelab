@@ -12,7 +12,8 @@
 !homepage/config/
 immich/library/
 immich/model-cache/
-llama-cpp/models/*/
+radiance/models/
+comfyui/models/
 llama.cpp/
 nextcloud/html/
 nextcloud/mcp-data/

@@ -40,7 +40,7 @@ done
 
 # KEY  owning-stack  random-bytes (hex length = 2 x bytes)
 catalog='
-LLAMA_API_KEY        llama-cpp                32
+LLAMA_API_KEY        llama-swap               32
 API_SERVER_KEY       hermes                   32
 WEB_SEARCH_MCP_TOKEN web-search               32
 MCP_STATIC_TOKEN     wger                     32
@@ -130,15 +130,15 @@ done
 
 printf 'Rotated keys in: %s\n' "$changed"
 
-# Pi (coding agent) keeps the llama.cpp router key in its auth.json; sync it so
+# Pi (coding agent) keeps the llama-swap key in its auth.json; sync it so
 # Pi keeps working after LLAMA_API_KEY rotates. No-op if Pi has no llama.cpp login.
 case " $changed " in
-  *" llama-cpp "*)
+  *" llama-swap "*)
     pi_home=$HOME
     [[ -n ${SUDO_USER:-} ]] && pi_home=$(getent passwd "$SUDO_USER" | cut -d: -f6)
     pi_auth=${PI_AUTH_FILE:-$pi_home/.pi/agent/auth.json}
     if [[ -f $pi_auth ]]; then
-      ENV_FILE=$root/llama-cpp/.env AUTH=$pi_auth python3 -I - <<'PY'
+      ENV_FILE=$root/llama-swap/.env AUTH=$pi_auth python3 -I - <<'PY'
 import json, os, re, tempfile
 env = open(os.environ["ENV_FILE"]).read()
 m = re.search(r"^[ \t]*(?:export[ \t]+)?LLAMA_API_KEY[ \t]*=[ \t]*(.*)$", env, re.M)

@@ -17,7 +17,6 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [Hermes](hermes/README.md) | Hermes agent on upstream defaults (default profile only, terminal and file tools with the Docker socket and the repository mounted): OpenAI-compatible API (`hermes.${DOMAIN}/v1`), the browser-hosted Hermes Desktop at the hostname root, the web dashboard, and the relay for the Hermes-Relay Android app | `hermes.${DOMAIN}`, `hermes-api.${DOMAIN}`, `hermes-dash.${DOMAIN}`, `hermes-relay.${DOMAIN}` | AI |
 | [Homepage](homepage/README.md) | Homelab service dashboard | `${DOMAIN}` | Monitoring |
 | [Immich](immich/README.md) | Photo and video backup | `immich.${DOMAIN}` | Photos |
-| [llama.cpp](llama-cpp/README.md) | ROCm model router with an OpenAI-compatible API (reached through llama-swap), plus a Hugging Face GGUF download UI | `models.${DOMAIN}` | AI |
 | [llama-swap](llama-swap/README.md) | One OpenAI-compatible address for the local models, Qwen4-35B-A3B and Muse Glimmer 1.5 30B on Radiance ([radiance/](radiance/README.md)); starts the requested engine and stops the other (one GPU) | `ai.${DOMAIN}` (API key required; also `http://llama-swap:8080/v1` on webgateway) | AI |
 | [Loki](loki/README.md) | Log aggregation | `loki.${DOMAIN}` | Monitoring |
 | [Maps](maps/README.md) | Greece-only Valhalla routing and lean Pelias search, no web page (backend for Cardinal / Murena Maps search and directions) | `maps.${DOMAIN}` | Home |
@@ -105,12 +104,6 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   n8n credential re-import. Keys issued by other services (`HF_TOKEN`,
   `N8N_API_KEY`, the wger token, the Nextcloud app password) and stateful secrets (database passwords, encryption keys) are
   rotated by hand.
-- `scripts/llama-router.sh status|reload|load M|unload M|loaded|presets|vram`
-  talks to the llama.cpp router through `docker exec llama-server curl` with
-  the container's own key.
-- `scripts/production-model.sh [status|switch MODEL] [--dry-run]` moves the
-  production model (router preset flags, the model variables in the hermes
-  `.env` file) and recreates the affected containers.
 - `scripts/install-cli.sh [--uninstall] [--dry-run]` symlinks every `bin/*`
   command (`lab`, `sandbox`) and agent-sandbox's own commands
   (`agent-sandbox`, `pi-sandbox`, `hermes-sandbox`, from `AGENT_SANDBOX_DIR`,
@@ -121,8 +114,7 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   before running the installer.
 - `bin/lab` is one command for the chores that otherwise need `docker exec`
   (`lab --help` lists them all):
-  - `lab llm [status|loaded|presets|vram|reload|load M|unload M|production ...]`:
-    `scripts/llama-router.sh` and `scripts/production-model.sh`.
+  - `lab llm [status|unload]`: the LLM engine on the GPU, or stop it to free the card.
   - `lab hermes profiles|doctor|pair` and `lab hermes PROFILE ARGS...`
     (`hermes -p PROFILE ...` as user hermes).
   - `lab n8n run ID|password`, `lab nextcloud occ ARGS...`,
@@ -139,8 +131,6 @@ Real `.env` files, downloaded models, databases, uploads, logs, caches, and othe
   tracked by this repository.
 - `scripts/hf-find.sh search|files|card|dl|drafters` finds quantized GGUFs and
   drafters on Hugging Face; full-precision files are flagged SKIP and refused.
-- `scripts/add-preset.sh NAME --model FILE [...]` appends a preset to
-  `llama-cpp/models/router-config.ini` (with backup) and can reload the router.
 - `scripts/post-note.sh TITLE [--category C] [--file F]` posts a Markdown
   report to Nextcloud Notes via the hermes integration.
 - `scripts/resources.sh [--short]` shows VRAM, RAM/swap, loaded models, top

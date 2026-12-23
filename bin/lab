@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # lab - one command for the homelab chores that otherwise need `docker exec`.
 #
-#   lab llm [status]                 router presets: loaded/unloaded (scripts/llama-router.sh)
-#   lab llm loaded|presets|vram|reload|load MODEL|unload MODEL
-#   lab llm production [status|switch MODEL] [--dry-run]   (scripts/production-model.sh)
+#   lab llm [status]                 the LLM engine on the GPU now (llama-swap starts and stops them)
+#   lab llm unload                   stop it to free the GPU
 #
 #   lab hermes profiles              profile names
 #   lab hermes doctor                relay doctor
@@ -41,12 +40,9 @@ env_get() { [ -f "$1" ] && sed -n "s/^$2=//p" "$1" | tail -1 || true; }
 
 # ---------------------------------------------------------------- llm
 llm() {
-  local cmd="${1:-status}"; [ $# -gt 0 ] && shift
-  case "$cmd" in
-    status|loaded|presets|vram|reload|load|unload) exec "$SCRIPTS/llama-router.sh" "$cmd" "$@" ;;
-    production|prod) exec "$SCRIPTS/production-model.sh" "${@:-status}" ;;
-    *) die "llm: unknown command $cmd" ;;
-  esac
+  local cmd="${1:-status}" path
+  case "$cmd" in status) path=running ;; unload) path=unload ;; *) die "llm: unknown command $cmd" ;; esac
+  docker exec llama-swap sh -c 'wget -q -O - --header "Authorization: Bearer $LLAMA_API_KEY" "http://127.0.0.1:8080/$1"' _ "$path"; echo
 }
 
 # ---------------------------------------------------------------- hermes

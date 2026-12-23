@@ -14,8 +14,7 @@
 #                                              QUERY + dflash/mtp/drafter
 #
 # Quantized models only: Q6_K-class is the target, nothing in full precision.
-# Models normally live under llama-cpp/models/<family>/<name>/ (see
-# llama-cpp/models/downloads.md); add a preset with scripts/add-preset.sh.
+# Radiance (radiance/) needs .rad files, not GGUFs.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
