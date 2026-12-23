@@ -1,0 +1,21 @@
+# Muse Glimmer 1.5 30B (IQ4R-S, 4-bit) on Radiance, started by ../llama-swap: one chat with the whole context.
+# Embedding and vision stay in RAM (about 6.6 GB, 9.2 GB while loading), which frees the card for about 836,000 tokens.
+server:
+  host: 0.0.0.0
+  port: 8000
+  api-key-env: RADIANCE_API_KEY
+memory:
+  gpu-headroom-mib: 256
+  host-headroom-mib: 3072
+models:
+  muse-glimmer-1.5-30b-single:
+    model: /m/muse15-iq4r-s-v4-i8head.rad
+    tp: 1
+    max-model-len: 835584
+    max-num-seqs: 1
+    max-num-batched-tokens: 2048
+    kv-cache-dtype: i8               # the plugin refuses i6r and i4r
+    vision-tower-placement: ram
+    num-speculative-tokens: 15       # 15 coupled: 144 t/s against 105 for 7 adaptive (engine test, all on card), equal on ordinary chat
+    draft-window: adaptive
+    draft-coupling: on

@@ -1,0 +1,24 @@
+# Qwen4-35B-A3B (IQ3R-S, 3-bit) on Radiance, started by ../llama-swap: one chat, as much context as fits, 6-bit chat memory.
+server:
+  host: 0.0.0.0
+  port: 8000
+  api-key-env: RADIANCE_API_KEY
+memory:
+  gpu-headroom-mib: 256
+  host-headroom-mib: 4096
+models:
+  qwen-4-35b-a3b-single:
+    model: /m/qwen4-35b-a3b-iq3r-s-v4-df2-1215.rad
+    tp: 1
+    max-model-len: 393216
+    max-num-seqs: 1
+    max-num-batched-tokens: 2048     # reads as fast as 4096 and leaves more room for context
+    kv-cache-dtype: i6r              # nearly as accurate as i8, a third more context; the format does not change the speed
+    ngram-placement: disk
+    num-speculative-tokens: 7        # faster than 3 for one chat
+    draft-depth: adaptive
+    draft-depth-stop: 0.55
+    mm-max-patches: 4096
+    vision-tower-placement: ram
+    checkpoint-slots: 16
+    checkpoint-draft-window: true    # follow-up messages restore the drafter's window instead of recomputing 2048 tokens; not measured yet

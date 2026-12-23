@@ -40,6 +40,7 @@
 !llama-cpp/
 !llama-swap/
 !strata/
+!radiance/
 !loki/
 !maps/
 !n8n/
@@ -244,4 +245,11 @@ databases/mariadb/
 !llama-swap/gen-config.py
 !llama-swap/.env.example
 !llama-swap/README.md
+!radiance/README.md
+!radiance/TESTS.md
+!radiance/qwen4-multi.yaml
+!radiance/qwen4-single.yaml
+!radiance/glimmer-multi.yaml
+!radiance/glimmer-single.yaml
+!radiance/seccomp-radiance.json
 !strata/Dockerfile
