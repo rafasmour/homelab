@@ -5,8 +5,6 @@
 #   lab llm unload                   stop it to free the GPU
 #
 #   lab hermes profiles              profile names
-#   lab hermes doctor                relay doctor
-#   lab hermes pair                  pair the Hermes-Relay app (interactive)
 #   lab hermes PROFILE ARGS...       `hermes -p PROFILE ARGS` as user hermes (e.g. lab hermes ai-news cron list)
 #
 #   lab n8n run WORKFLOW_ID                             execute a workflow once
@@ -29,7 +27,7 @@ ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 SCRIPTS="$ROOT/scripts"
 
 die() { echo "lab: $*" >&2; exit 1; }
-usage() { sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 need_running() {  # CONTAINER
   [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ] || die "container $1 is not running"
 }
@@ -47,15 +45,10 @@ llm() {
 
 # ---------------------------------------------------------------- hermes
 hermes() {
-  local cmd="${1:-}"; [ -n "$cmd" ] || die "hermes: profiles | doctor | pair | PROFILE ARGS..."
+  local cmd="${1:-}"; [ -n "$cmd" ] || die "hermes: profiles | PROFILE ARGS..."
   need_running hermes
   case "$cmd" in
     profiles) docker exec -u hermes hermes sh -c 'ls -1 /home/hermes/.hermes/profiles' ;;
-    doctor) exec docker exec -u hermes hermes hermes relay doctor ;;
-    pair)
-      local domain; domain="$(env_get "$ROOT/hermes/.env" DOMAIN)"; [ -n "$domain" ] || domain="$(env_get "$ROOT/.env" DOMAIN)"
-      [ -n "$domain" ] || die "DOMAIN not found in hermes/.env"
-      exec docker exec -it -u hermes hermes hermes pair --mode public --public-url "https://hermes-dash.$domain" ;;
     -*) die "hermes: give a profile first (lab hermes profiles)" ;;
     *)
       shift

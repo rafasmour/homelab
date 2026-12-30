@@ -1,8 +1,8 @@
 services:
   # One container for everything Hermes serves: the OpenAI-compatible API
-  # (8642), the Desktop Webapp (9120), the web dashboard (9119) and the
-  # Hermes-Relay server (8767). start.sh seeds config.yaml on the first start
-  # only, then installs the relay and launches the processes.
+  # (8642), the Desktop Webapp (9120) and the web dashboard (9119).
+  # start.sh seeds config.yaml on the first start only, then launches the
+  # processes.
   hermes:
     image: nousresearch/hermes-agent:${HERMES_AGENT_VERSION:-v0.23.2}
     container_name: hermes
@@ -10,7 +10,7 @@ services:
     command: ["sh", "/usr/local/bin/start.sh"]
     volumes:
       # HERMES_HOME (the image default /opt/data, also the hermes user's home):
-      # config.yaml, SOUL.md, skills, sessions, relay. Runtime data, never commit.
+      # config.yaml, SOUL.md, skills, sessions. Runtime data, never commit.
       - ./data:/opt/data
       - ./start.sh:/usr/local/bin/start.sh:ro
       # The agent changes this stack (and the others) from inside. Read-write
@@ -57,40 +57,22 @@ services:
       # Created in the ezBookkeeping UI after its first start, so it may be
       # empty until then; the ezbookkeeping MCP answers 401 meanwhile.
       EZBOOKKEEPING_MCP_TOKEN: "${EZBOOKKEEPING_MCP_TOKEN:-}"
-      # Hermes-Relay (Android app): web dashboard on 9119 and relay on 8767,
-      # both started by start.sh next to the gateway. The dashboard and the
-      # Desktop Webapp are served only when HERMES_DASHBOARD_PASSWORD is set
-      # and not CHANGE_ME; the relay terminal stays off unless explicitly enabled.
+      # Web dashboard on 9119, started by start.sh next to the gateway. The
+      # dashboard and the Desktop Webapp are served only when
+      # HERMES_DASHBOARD_PASSWORD is set and not CHANGE_ME.
       HERMES_DASHBOARD_ENABLED: "${HERMES_DASHBOARD_ENABLED:-true}"
       # Hermes' own dashboard login variables (read by the dashboard, the
       # Webapp and the gateway); the signing secret lives in config.yaml.
       HERMES_DASHBOARD_BASIC_AUTH_USERNAME: "${HERMES_DASHBOARD_USERNAME:-admin}"
       HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: "${HERMES_DASHBOARD_PASSWORD:-}"
       # Public origin behind Traefik: trusted by the dashboard Host/Origin
-      # guards and advertised in pairing QR codes (`hermes pair`).
+      # guards.
       HERMES_DASHBOARD_PUBLIC_URL: "https://hermes-dash.${DOMAIN}"
-      HERMES_RELAY_ENABLED: "${HERMES_RELAY_ENABLED:-true}"
-      HERMES_RELAY_TERMINAL_ENABLED: "${HERMES_RELAY_TERMINAL_ENABLED:-false}"
-      # Hermes-Relay's `phone` platform: cron `deliver: phone` and
-      # send_message(target="phone") push to the paired app through the relay.
-      PHONE_ENABLED: "${PHONE_ENABLED:-false}"
       # Desktop Webapp on 9120: first-boot seed writes webapp.* and
       # dashboard.trusted_proxies into config.yaml (no environment override).
       HERMES_WEBAPP_PUBLIC_URL: "https://hermes.${DOMAIN}"
       # Traefik's webgateway subnet (bounded CIDR; unbounded fails closed).
       HERMES_TRUSTED_PROXIES: "${HERMES_TRUSTED_PROXIES:-172.20.1.0/24}"
-      # Phone-reachable Hermes API base URL the relay hands to the app. It
-      # needs the full API surface (/api/sessions, /api/jobs), which on
-      # hermes.DOMAIN belongs to the Desktop, so it uses hermes-api.DOMAIN.
-      RELAY_WEBAPI_URL: "https://hermes-api.${DOMAIN}"
-      # API address in dashboard and `hermes pair` QR codes (start.sh patches
-      # the plugin to use it instead of the container IP).
-      HERMES_RELAY_PAIR_API_URL: "https://hermes-api.${DOMAIN}"
-      # Traefik terminates TLS and sets X-Forwarded-Proto: https.
-      RELAY_TRUST_PROXY_HEADERS: "1"
-      # start.sh installs the relay's extra Python packages here (the image
-      # venv is read-only); the folder is absent while the relay is disabled.
-      PYTHONPATH: /opt/data/relay/deps
     labels:
       traefik.enable: "true"
       traefik.docker.network: webgateway
@@ -102,8 +84,8 @@ services:
       traefik.http.routers.hermes-openai.entrypoints: websecure
       traefik.http.routers.hermes-openai.tls.certresolver: myresolver
       traefik.http.routers.hermes-openai.service: hermes-api
-      # Full API surface (/v1, /health, /api/sessions, /api/jobs, ...) for the
-      # Hermes-Relay app, whose /api/* paths collide with the Desktop's.
+      # Full API surface (/v1, /health, /api/sessions, /api/jobs, ...), whose
+      # /api/* paths collide with the Desktop's on hermes.DOMAIN.
       traefik.http.routers.hermes-api.rule: "Host(`hermes-api.${DOMAIN}`)"
       traefik.http.routers.hermes-api.entrypoints: websecure
       traefik.http.routers.hermes-api.tls.certresolver: myresolver
@@ -121,12 +103,6 @@ services:
       traefik.http.routers.hermes-dash.tls.certresolver: myresolver
       traefik.http.routers.hermes-dash.service: hermes-dash
       traefik.http.services.hermes-dash.loadbalancer.server.port: "9119"
-      # Hermes-Relay WebSocket server (voice, bridge, media, optional terminal).
-      traefik.http.routers.hermes-relay.rule: "Host(`hermes-relay.${DOMAIN}`)"
-      traefik.http.routers.hermes-relay.entrypoints: websecure
-      traefik.http.routers.hermes-relay.tls.certresolver: myresolver
-      traefik.http.routers.hermes-relay.service: hermes-relay
-      traefik.http.services.hermes-relay.loadbalancer.server.port: "8767"
       homepage.group: AI
       homepage.name: Hermes
       homepage.icon: mdi-robot

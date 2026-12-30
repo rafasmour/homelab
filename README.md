@@ -15,7 +15,7 @@ Browser-facing services normally use Traefik through the external `webgateway` n
 | [Excalidraw](excalidraw/README.md) | Local-first whiteboarding | `excalidraw.${DOMAIN}` | Knowledge |
 | [Web search MCP](web-search/README.md) | SearXNG-backed crawl-to-markdown MCP for Hermes | Private only | Not listed |
 | [Grafana](grafana/README.md) | Dashboards for metrics and logs | `grafana.${DOMAIN}` | Monitoring |
-| [Hermes](hermes/README.md) | Hermes agent on upstream defaults (default profile only, terminal and file tools with the Docker socket and the repository mounted): OpenAI-compatible API (`hermes.${DOMAIN}/v1`), the browser-hosted Hermes Desktop at the hostname root, the web dashboard, and the relay for the Hermes-Relay Android app | `hermes.${DOMAIN}`, `hermes-api.${DOMAIN}`, `hermes-dash.${DOMAIN}`, `hermes-relay.${DOMAIN}` | AI |
+| [Hermes](hermes/README.md) | Hermes agent on upstream defaults (default profile only, terminal and file tools with the Docker socket and the repository mounted): OpenAI-compatible API (`hermes.${DOMAIN}/v1`), the browser-hosted Hermes Desktop at the hostname root, and the web dashboard | `hermes.${DOMAIN}`, `hermes-api.${DOMAIN}`, `hermes-dash.${DOMAIN}` | AI |
 | [Homepage](homepage/README.md) | Homelab service dashboard | `${DOMAIN}` | Monitoring |
 | [Immich](immich/README.md) | Photo and video backup | `immich.${DOMAIN}` | Photos |
 | [llama-swap](llama-swap/README.md) | One OpenAI-compatible address for the local models, Qwen4-35B-A3B and Muse Glimmer 1.5 30B on Radiance ([radiance/](radiance/README.md)); starts the requested engine and stops the other (one GPU) | `ai.${DOMAIN}` (API key required; also `http://llama-swap:8080/v1` on webgateway) | AI |

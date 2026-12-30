@@ -6,19 +6,12 @@ set -eu
 # start. This script only
 #   1. on the FIRST start (no marker file): merges the homelab seed into the
 #      image-seeded config.yaml (model provider, MCP servers, Webapp, ...);
-#   2. on EVERY start: installs the Hermes-Relay plugin and its Python packages
-#      when missing, then launches the dashboard, the relay and the gateway.
+#   2. on EVERY start: launches the web dashboard next to the gateway.
 # Re-seed: delete ${HERMES_HOME}/.homelab-seeded (see README).
 
 HERMES_HOME="${HERMES_HOME:-/opt/data}"
 export HERMES_HOME
 SEED_MARKER="${HERMES_HOME}/.homelab-seeded"
-
-# Hermes-Relay (Android app) server release server-v1.13.1, pinned to its commit.
-# `hermes plugins install` refuses it (the install scanner rates the repository
-# "dangerous"), so the plugin directory is downloaded from that exact commit.
-RELAY_REPO="Codename-11/hermes-relay"
-RELAY_REF="da782a8d74eb6631ea2f097b3cc69c6452ec33de"
 
 export HERMES_TIMEZONE="${HERMES_TIMEZONE:-Europe/Athens}"
 
@@ -47,11 +40,6 @@ export DASHBOARD_PASSWORD_OK
 
 if [ ! -f "${SEED_MARKER}" ]; then
   echo "First start: seeding ${HERMES_HOME}/config.yaml with the homelab defaults"
-  RELAY_IN_CONFIG=0
-  if flag_on "${HERMES_RELAY_ENABLED:-}" || [ "${DASHBOARD_PASSWORD_OK}" = 1 ]; then
-    RELAY_IN_CONFIG=1
-  fi
-  export RELAY_IN_CONFIG
   # Secrets stay out of argv and, where Hermes expands ${VAR} (config.yaml
   # values, MCP headers), out of the file: the seed writes the reference.
   python - <<'PY'
@@ -182,18 +170,6 @@ if not isinstance(mcp_servers, dict):
 for name, entry in servers.items():
     mcp_servers[name] = {**entry, "connect_timeout": 60, "timeout": 3600, "enabled": True}
 
-# --- relay plugin -----------------------------------------------------------
-# The plugin itself is installed on every start (below); enabling it is a
-# one-time config decision. Hermes >= 0.23 abandons a plugin that needs more
-# than 10 s to import, so the limit is raised.
-plugins = {"load_timeout_seconds": 60}
-if env.get("RELAY_IN_CONFIG") == "1":
-    enabled = list((data.get("plugins") or {}).get("enabled") or [])
-    if "hermes-relay" not in enabled:
-        enabled.append("hermes-relay")
-    plugins["enabled"] = enabled
-seed["plugins"] = plugins
-
 # --- Desktop Webapp and dashboard behind Traefik ----------------------------
 # Only while a dashboard password is set. The login itself comes from the
 # HERMES_DASHBOARD_BASIC_AUTH_USERNAME/_PASSWORD container variables; the
@@ -239,200 +215,12 @@ PY
 fi
 
 # ---------------------------------------------------------------------------
-# Every start: Hermes-Relay plugin, packages and launchers (idempotent)
-# ---------------------------------------------------------------------------
-# Optional: any failure only logs a warning and leaves the relay and the
-# dashboard plugin off.
-# - plugin: ${HERMES_HOME}/plugins/hermes-relay
-# - packages (the image venv is read-only; PYTHONPATH in docker-compose.yml
-#   points here): ${HERMES_HOME}/relay/deps
-# - launcher: ${HERMES_HOME}/relay/launch.py, which refuses the terminal
-#   channel unless HERMES_RELAY_TERMINAL_ENABLED is true (the relay itself has
-#   no switch, and the terminal is a shell inside this container).
-RELAY_PLUGIN=0
-if flag_on "${HERMES_RELAY_ENABLED:-}" || [ "${DASHBOARD_PASSWORD_OK}" = 1 ]; then
-  mkdir -p "${HERMES_HOME}/relay"
-  cat > "${HERMES_HOME}/relay/launch.py" <<'PY'
-import os
-
-from plugin.relay._env_bootstrap import load_hermes_env
-
-load_hermes_env()
-if os.environ.get("HERMES_RELAY_TERMINAL_ENABLED", "").strip().lower() not in ("1", "true", "yes", "on"):
-    from plugin.relay.channels import terminal as _terminal
-
-    async def _refuse(self, ws, envelope):
-        await _terminal._send(
-            ws,
-            _terminal._make_envelope(
-                "terminal.error",
-                {"message": "Terminal is disabled on this server (HERMES_RELAY_TERMINAL_ENABLED=false)"},
-                envelope.get("id"),
-            ),
-        )
-
-    _terminal.TerminalHandler.handle = _refuse
-
-from plugin.relay.server import main
-
-main()
-PY
-  # `hermes` (Hermes >= 0.23) unsets PYTHONPATH, so the relay packages in
-  # relay/deps are invisible to it. The dashboard runs through this twin of
-  # the launcher, which appends them to sys.path after Hermes' own packages.
-  cat > "${HERMES_HOME}/relay/hermes_deps.py" <<'PY'
-import glob
-import os
-import site
-import sys
-
-root = "/opt/hermes"
-sites = sorted(glob.glob(os.path.join(root, ".venv", "lib", "python3*", "site-packages")))
-if sites:
-    os.environ["HERMES_SITE"] = sites[0]
-    site.addsitedir(sites[0])
-if root not in sys.path:
-    sys.path.insert(0, root)
-deps = os.path.join(os.environ.get("HERMES_HOME", ""), "relay", "deps")
-if os.path.isdir(deps) and deps not in sys.path:
-    sys.path.append(deps)
-sys.argv[0] = "hermes"
-from hermes_cli.main import main
-
-sys.exit(main())
-PY
-  if python - "${RELAY_REPO}" "${RELAY_REF}" <<'PY'
-import os
-import shutil
-import subprocess
-import sys
-import tarfile
-import tempfile
-import urllib.request
-from pathlib import Path
-
-repo, ref = sys.argv[1], sys.argv[2]
-home = Path(os.environ["HERMES_HOME"])
-plugin = home / "plugins" / "hermes-relay"
-relay = home / "relay"
-deps = relay / "deps"
-# pyyaml: the relay server imports it, and Hermes >= 0.23 no longer ships PyYAML.
-requirements = ["segno>=1.6.0,<2", "websocket-client>=1.8.0,<2", "pyyaml>=6.0,<7"]
-YAML_SHIM = (
-    '"""PyYAML stand-in written by hermes/start.sh when PyYAML could not be installed (Hermes >= 0.23).\n'
-    'Uses Hermes\' own ruamel-based hermes_yaml; covers what Hermes-Relay calls."""\n'
-    "from hermes_yaml import YAMLError, safe_dump, safe_load  # noqa: F401\n"
-    "\n"
-    "def dump(data, stream=None, **kwargs):\n"
-    '    keep = ("default_flow_style", "sort_keys", "allow_unicode", "width")\n'
-    "    return safe_dump(data, stream, **{k: v for k, v in kwargs.items() if k in keep})\n"
-    "\n"
-    "def load(stream, Loader=None):\n"
-    "    return safe_load(stream)\n"
-)
-try:
-    marker = plugin / ".relay-ref"
-    if not (marker.is_file() and marker.read_text().strip() == ref):
-        with tempfile.TemporaryDirectory(dir=home) as tmp:
-            archive = Path(tmp) / "src.tgz"
-            url = f"https://codeload.github.com/{repo}/tar.gz/{ref}"
-            with urllib.request.urlopen(url, timeout=120) as response, archive.open("wb") as out:
-                shutil.copyfileobj(response, out)
-            stage = Path(tmp) / "plugin"
-            prefix = None
-            with tarfile.open(archive) as tar:
-                for member in tar:
-                    parts = member.name.split("/")
-                    if prefix is None:
-                        prefix = parts[0]
-                    if parts[0] != prefix or len(parts) < 2 or parts[1] != "plugin":
-                        continue
-                    rel = Path(*parts[2:]) if len(parts) > 2 else Path()
-                    if rel.is_absolute() or ".." in rel.parts:
-                        raise RuntimeError(f"unsafe path in archive: {member.name}")
-                    target = stage / rel
-                    if member.isdir():
-                        target.mkdir(parents=True, exist_ok=True)
-                    elif member.isfile():
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        with tar.extractfile(member) as src, target.open("wb") as dst:
-                            shutil.copyfileobj(src, dst)
-            if not (stage / "plugin.yaml").is_file() or not (stage / "relay" / "server.py").is_file():
-                raise RuntimeError("downloaded archive has no plugin/plugin.yaml")
-            (stage / ".relay-ref").write_text(ref + "\n")
-            plugin.parent.mkdir(parents=True, exist_ok=True)
-            if plugin.exists():
-                shutil.rmtree(plugin)
-            shutil.copytree(stage, plugin)
-    # Homelab patch (idempotent): read_server_config() derives the API address
-    # in pairing QRs from the bind address (0.0.0.0 -> the container's Docker
-    # IP, plain http), which a phone cannot reach. HERMES_RELAY_PAIR_API_URL
-    # (the Traefik URL) replaces host, port and TLS for dashboard and CLI pairing.
-    pair_py = plugin / "pair.py"
-    src = pair_py.read_text()
-    tag = "# homelab: HERMES_RELAY_PAIR_API_URL"
-    anchor = "    if enabled is None:\n        enabled = bool(key)\n\n    return {\n        \"host\": host,"
-    if tag not in src:
-        if src.count(anchor) != 1:
-            raise RuntimeError("pair.py changed upstream; HERMES_RELAY_PAIR_API_URL patch not applied")
-        hook = (
-            "    " + tag + "\n"
-            "    _pub = os.getenv(\"HERMES_RELAY_PAIR_API_URL\", \"\").strip()\n"
-            "    if _pub:\n"
-            "        from urllib.parse import urlparse as _urlparse\n"
-            "        _u = _urlparse(_pub)\n"
-            "        if _u.hostname:\n"
-            "            host = _u.hostname\n"
-            "            tls = _u.scheme == \"https\"\n"
-            "            port = _u.port or (443 if tls else 80)\n\n"
-        )
-        pair_py.write_text(src.replace(anchor, hook + anchor, 1))
-    spec = deps / ".requirements"
-    if not (spec.is_file() and spec.read_text().split() == requirements):
-        # Hermes >= 0.23 keeps uv under /opt/hermes/tools instead of on PATH.
-        uv = shutil.which("uv") or next(iter(sorted(Path("/opt/hermes/tools").glob("uv-*/uv"))), None)
-        try:
-            if not uv:
-                raise RuntimeError("uv not found")
-            subprocess.run(
-                [str(uv), "pip", "install", "--quiet", "--python", sys.executable,
-                 "--target", str(deps), "--upgrade", *requirements],
-                check=True,
-                timeout=300,
-            )
-            spec.write_text("\n".join(requirements) + "\n")
-        except Exception as exc:
-            # Offline restart: keep what is installed (segno, websocket-client) and
-            # fall back to the yaml shim below; the next start retries.
-            if not ((deps / "segno").is_dir() and (deps / "websocket").is_dir()):
-                raise
-            print(f"WARNING: Hermes-Relay dependency refresh failed, keeping the installed packages: {exc}", file=sys.stderr)
-    if not (deps / "yaml").is_dir():
-        shim = deps / "yaml.py"
-        if not (shim.is_file() and shim.read_text() == YAML_SHIM):
-            shim.write_text(YAML_SHIM)
-    pkg = relay / "pkg"
-    pkg.mkdir(exist_ok=True)
-    link = pkg / "plugin"
-    if link.is_symlink() or link.exists():
-        link.unlink()
-    link.symlink_to(plugin)
-except Exception as exc:
-    print(f"WARNING: Hermes-Relay install failed, relay and dashboard plugin stay off: {exc}", file=sys.stderr)
-    sys.exit(1)
-PY
-  then
-    RELAY_PLUGIN=1
-  fi
-fi
-
-# ---------------------------------------------------------------------------
 # Launch
 # ---------------------------------------------------------------------------
 
-# Hermes-Relay dashboard and relay: background processes in restart loops. A
-# crash or a bad config only restarts them (logged here, prefixed); the
-# gateway below never depends on them.
+# Web dashboard: a background process in a restart loop. A crash or a bad
+# config only restarts it (logged here, prefixed); the gateway below never
+# depends on it. The official Hermes Mobile app pairs through it.
 supervise() {
   name="$1"
   shift
@@ -445,27 +233,14 @@ supervise() {
   ) &
 }
 
-if [ "${DASHBOARD_PASSWORD_OK}" = 1 ] && [ "${RELAY_PLUGIN}" = 1 ]; then
-  (
-    # The login comes from the HERMES_DASHBOARD_BASIC_AUTH_* container
-    # variables and dashboard.basic_auth.secret in config.yaml.
-    # --isolated: with the gateway running, a plain `hermes dashboard --port 9119`
-    # refuses to start ("already served by the host backend", exit 78) instead of
-    # binding. hermes_deps.py is the `hermes` launcher plus the relay packages.
-    supervise dashboard python -P "${HERMES_HOME}/relay/hermes_deps.py" dashboard \
-      --host 0.0.0.0 --port 9119 --no-open --skip-build --isolated
-    wait
-  ) &
-fi
-if flag_on "${HERMES_RELAY_ENABLED:-}" && [ "${RELAY_PLUGIN}" = 1 ]; then
-  (
-    PYTHONPATH="${HERMES_HOME}/relay/pkg:${PYTHONPATH:-}"
-    RELAY_HOST=0.0.0.0
-    RELAY_PORT=8767
-    export PYTHONPATH RELAY_HOST RELAY_PORT
-    supervise relay python "${HERMES_HOME}/relay/launch.py" --no-ssl
-    wait
-  ) &
+if [ "${DASHBOARD_PASSWORD_OK}" = 1 ]; then
+  # The login comes from the HERMES_DASHBOARD_BASIC_AUTH_* container
+  # variables and dashboard.basic_auth.secret in config.yaml.
+  # --isolated: with the gateway running, a plain `hermes dashboard --port 9119`
+  # refuses to start ("already served by the host backend", exit 78) instead of
+  # binding.
+  supervise dashboard hermes dashboard \
+    --host 0.0.0.0 --port 9119 --no-open --skip-build --isolated
 fi
 
 exec hermes gateway run
