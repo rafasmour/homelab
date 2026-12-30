@@ -8,7 +8,7 @@ Use this checklist for a fresh installation. Complete the shared prerequisites b
 - [X] Configure DNS for `${DOMAIN}` and all service subdomains in the [service catalog](README.md#service-catalog).
 - [X] Deploy Traefik with the `websecure` entrypoint and `myresolver` certificate resolver.
 - [X] Review each `.env.example`; generate unique secrets and do not reuse `CHANGE_ME` values.
-- [ ] Create a backup destination for `.env` files, databases, uploads, and application data.
+- [ ] Create a backup destination for `.env` files, databases, uploads, and application data. Run [host/backup/install.sh](host/backup/README.md) as root (nightly, to the SATA SSD), repair the HTD drive, and keep a copy outside this server.
 
 ## Core and management services
 
@@ -29,7 +29,7 @@ Use this checklist for a fresh installation. Complete the shared prerequisites b
 
 - [X] [Excalidraw](excalidraw/README.md): deploy the client and add upstream authentication if the route should be private.
 - [X] [Nextcloud](nextcloud/README.md): configure database credentials, complete the browser setup wizard, and configure backups.
-- [ ] [Reactive Resume](reactive-resume/README.md): create the owner account, then set `FLAG_DISABLE_SIGNUPS=true` in `reactive-resume/.env`.
+- [X] [Reactive Resume](reactive-resume/README.md): create the owner account, then set `FLAG_DISABLE_SIGNUPS=true` in `reactive-resume/.env`.
 
 ## Development and automation
 
