@@ -1,5 +1,5 @@
 [Unit]
-Description=Nightly homelab backup to HTD
+Description=Nightly homelab backup
 
 [Timer]
 OnCalendar=*-*-* 03:30:00

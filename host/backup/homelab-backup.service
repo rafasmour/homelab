@@ -1,8 +1,8 @@
 [Unit]
-Description=Homelab restic snapshot to the HTD drive
+Description=Homelab restic snapshot to the backup disk
 After=docker.service local-fs.target
 Wants=docker.service
-RequiresMountsFor=/mnt/htd
+RequiresMountsFor=/mnt/ai-models
 
 [Service]
 Type=oneshot
