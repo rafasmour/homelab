@@ -27,7 +27,7 @@ models:
       -e RADIANCE_API_KEY
       -v /home/tom/docker/homelab/radiance/models:/m:ro
       -v /home/tom/docker/homelab/radiance:/c:ro
-      stilldeadcode/radiance:2.12.1 --config /c/qwen4-multi.yaml'
+      stilldeadcode/radiance:2.14.0 --config /c/qwen4-multi.yaml'
     cmdStop: docker stop -t 60 radiance-qwen4-multi
     proxy: http://radiance-qwen4-multi:8000
     checkEndpoint: /health
@@ -46,7 +46,7 @@ models:
       -e RADIANCE_API_KEY
       -v /home/tom/docker/homelab/radiance/models:/m:ro
       -v /home/tom/docker/homelab/radiance:/c:ro
-      stilldeadcode/radiance:2.12.1 --config /c/qwen4-single.yaml'
+      stilldeadcode/radiance:2.14.0 --config /c/qwen4-single.yaml'
     cmdStop: docker stop -t 60 radiance-qwen4-single
     proxy: http://radiance-qwen4-single:8000
     checkEndpoint: /health
@@ -65,7 +65,8 @@ models:
       -e RADIANCE_API_KEY
       -v /home/tom/docker/homelab/radiance/models:/m:ro
       -v /home/tom/docker/homelab/radiance:/c:ro
-      stilldeadcode/radiance:2.12.1 --config /c/glimmer-multi.yaml'
+      -v /home/tom/docker/homelab/radiance/cache:/cache
+      stilldeadcode/radiance:2.14.0 --config /c/glimmer-multi.yaml'
     cmdStop: docker stop -t 60 radiance-glimmer-multi
     proxy: http://radiance-glimmer-multi:8000
     checkEndpoint: /health
@@ -86,7 +87,8 @@ models:
       -e RADIANCE_API_KEY
       -v /home/tom/docker/homelab/radiance/models:/m:ro
       -v /home/tom/docker/homelab/radiance:/c:ro
-      stilldeadcode/radiance:2.12.1 --config /c/glimmer-single.yaml'
+      -v /home/tom/docker/homelab/radiance/cache:/cache
+      stilldeadcode/radiance:2.14.0 --config /c/glimmer-single.yaml'
     cmdStop: docker stop -t 60 radiance-glimmer-single
     proxy: http://radiance-glimmer-single:8000
     checkEndpoint: /health

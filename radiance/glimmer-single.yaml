@@ -15,7 +15,11 @@ models:
     max-num-seqs: 1
     max-num-batched-tokens: 2048
     kv-cache-dtype: i8               # the plugin refuses i6r and i4r
-    vision-tower-placement: ram
+    vision-tower-placement: disk     # read from the file for each picture: 2 GB less RAM, a picture takes about 3 s longer
     num-speculative-tokens: 15       # 15 coupled: 144 t/s against 105 for 7 adaptive (engine test, all on card), equal on ordinary chat
     draft-window: adaptive
     draft-coupling: on
+    prefix-resume: nearest           # follow-ups re-read 20-400 tokens instead of 1,500-1,800
+    reply-snapshot: on               # keeps the state after each reply, so the reply is not read again
+    prefix-cache-mib: 1024           # RAM for saved chats
+    prefix-cache-save: /cache/glimmer-single.kv  # chats survive a stop: written on stop, loaded and deleted at start (chat content, up to about 2 GB)

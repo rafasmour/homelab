@@ -1,18 +1,18 @@
 # What has been tried on this card
 
-For anyone (people or agents) about to change or benchmark the local models. Last update 2026-12-23. Add new results here, failures too.
+For anyone (people or agents) about to change or benchmark the local models. Last update 2026-12-29. Add new results here, failures too.
 
-**Host:** RX 7900 XT 20 GB (gfx1100, RDNA3), Ryzen 7 1800X, 15 GB RAM, PCIe 3.0, Resizable BAR off, card capped at 231 W (default 257 W).
-**Engine:** Radiance 2.12.1 unless noted. Speeds are tokens per second; "reads" = prompt processing, "writes" = generation.
+**Host:** RX 7900 XT 20 GB (gfx1100, RDNA3), Ryzen 7 1800X, 15 GB RAM, PCIe 3.0, Resizable BAR off, card capped at 231 W and 2,300 MHz on purpose (600 W power supply, see `/usr/local/sbin/gpu-tune.sh`).
+**Engine:** production runs Radiance 2.14.0 since 2026-12-29; the tables below were measured on 2.12.1 unless noted, and 2.14.0 is equally fast (next section). Speeds are tokens per second; "reads" = prompt processing, "writes" = generation.
 
 ## Current presets and what is still unproven
 
 | Preset | Checked | Not checked |
 |---|---|---|
-| `qwen4-multi` | 7 of 7 answers (13K recall and picture included), 15 of 15 tool tasks; same settings: 3 of 3 hidden codes in five 185K chats | `prefill-interleave: auto:0.5`, `checkpoint-draft-window` |
-| `qwen4-single` | file validates | never loaded: 393K context (estimate: about 400K fits), 7 guesses with i6r, `checkpoint-draft-window` |
-| `glimmer-multi` | first 5 short answers, then the run was stopped | 13K recall, picture, tool tasks, long chats, `prefill-interleave: auto:0.5` |
-| `glimmer-single` | file validates | never loaded: 836K context (estimate), 15 coupled guesses with embedding and vision in RAM |
+| `qwen4-multi` | on 2.14.0: 7 of 7 answers (13K recall and picture included), 15 of 15 tool and code tasks; on 2.12.1: 3 of 3 hidden codes in five 185K chats | gain of `checkpoint-draft-window` |
+| `qwen4-single` | on 2.14.0: 7 of 7 answers, 15 of 15 tasks | a chat filled to 344K, gain of `checkpoint-draft-window` |
+| `glimmer-multi` | live settings: 7 of 7 answers, 15 of 15 tasks (`reasoning_effort: low`), a 24K chat across a restart | longer chats |
+| `glimmer-single` | live settings: 7 of 7 answers, 15 of 15 tasks (`reasoning_effort: low`), a 16K chat across a restart | longer chats |
 
 No preset has had an hours-long run. To validate a file without the GPU: `radiance --config FILE --check`.
 
@@ -22,9 +22,72 @@ No preset has had an hours-long run. To validate a file without the GPU: `radian
   Radiance's own `diagnose` (`kt.py diag`), more predictable text, so higher numbers.
 - Prefer ms per step and tokens per step (engine test): they repeat within a few percent. Tokens per second in single runs moves about 10 %.
 - The GPU must be free: `projects/radiance-exp/unload.sh`, then run through `gpublock.sh` (in `projects/llama.cpp-RDNA3/build-bins/night-20261222/`).
-- **Those scripts still mount `/mnt/ai-models/radiance`, now empty.** Point them at `homelab/radiance/models` first. `unload.sh` also asks the old
-  Strata container for its state, and `bench_radiance.py check` needs `strata-exp/bench` and `quality.py` next to `gpublock.sh`.
+- `RAD_VER=<version>` chooses the engine version for `bench_radiance.py` and `kt.py`. `bench_radiance.py check` needs `strata-exp/bench` and `quality.py` next to
+  `gpublock.sh`. `prodtest.py` sends a sum, a tool call and a picture through llama-swap to all four presets.
 - Glimmer thinks at `xhigh` by default. A 1,500-token reply limit gave empty answers that looked like failures; use 8,000 or a lower `reasoning_effort`.
+
+## 2.12.1 against 2.14.0 (2026-12-29)
+
+Production presets, engine test, medians of 2 (Qwen4) or 3 (Glimmer) loads each. Tokens per step depend on the text a run happens to write.
+
+| Preset | ms/step, 1 chat | ms/step, 3 chats | Reads 4K | Writes, 3 chats |
+|---|---:|---:|---:|---:|
+| `qwen4-multi` | 17.43 -> 17.20 | 24.3 -> 24.5 | 5,320 -> 5,355 | 327 -> 304 |
+| `glimmer-multi` | 43.25 -> 43.00 | 49.6 -> 50.5 | 1,000 -> 1,000 | 192 -> 204 |
+
+- **Accuracy:** identical to the last digit (`kt.py kld`: Qwen4 i4r 0.01962, Glimmer i8 0.00516).
+- **`vision-tower-placement: disk`** (new): Glimmer peak RAM 9.8 -> 7.8 GB, a picture 5.5 -> 8.5 s. Qwen4 needs 0.85 GB less, a picture takes about 3 s.
+- **`qwen4-single` never worked with 393K context**, on either version: 0.35 GiB of VRAM too little. 344K loads and passes.
+- **Qwen4 can refuse to start when the host has little free RAM** ("cannot be held in host memory", seen with 5.6 GB available). The disk setting asks for less.
+- Score runs (`kld`) with guessing off must also drop `draft-depth`, or 2.14.0 refuses to start.
+
+**Where one decode step goes** (unprofiled, `RADIANCE_AQL_STAMP`, 2.14.0):
+
+| | Step | Largest kernel | GPU idle between launches |
+|---|---:|---|---:|
+| Glimmer | 39.2 ms | `iqr_tile_kernel` 33.3 ms (85 %) | 3.4 ms |
+| Qwen4 | 16.9 ms | `r3dh_gemm_i8v_kernel` 2.2 ms (13 %) | 3.6 ms |
+
+**Fork or not (2026-12-29): no fork.** Kernels can be replaced from outside with an add-on library, so tuning them needs no fork. An add-on for
+this card was built and tested: `projects/radiance-exp/r7900` (its README says how to build, test and switch it on). It is **not in production**.
+
+| Stock -> add-on, 2 loads each | ms/step, 1 chat | ms/step, 3 chats | First token, 4K prompt |
+|---|---:|---:|---:|
+| `glimmer-multi` | 43.1 -> 40.9 (-5 %) | 50.7 -> 49.5 (-2 %) | 4.04 -> 3.73 s (-8 %) |
+| `qwen4-multi` | 17.0 -> 17.0 (0 %) | 24.4 -> 24.3 (0 %) | 0.75 -> 0.74 s (-2 %) |
+
+- **Accuracy:** prompt reading is bit-identical to stock. Steps of 2 to 5 tokens use a new kernel. Score against sums done in f64 (160 short
+  texts, lower is better): stock 0.0048, add-on 0.0048; all tokens forced through the new kernel 0.0059, through stock's one-token kernel 0.0272.
+- **Answers:** 7 of 7 direct checks and 15 of 15 tasks with Glimmer.
+- **Risk:** Radiance refuses to start with an add-on built for another plugin version (tested: 2.12.1 is version 52, 2.14.0 is 54).
+- **No gain:** compiling stock kernels for gfx1100 only, moving constants out of the loop, other block shapes, the new kernel at 8 tokens (7-23 % slower).
+- **What limits this card instead:** the 231 W power cap is reached under load. **Leave it:** `/usr/local/sbin/gpu-tune.sh` sets 231 W and 2,300 MHz on
+  purpose, because load spikes tripped the 600 W power supply on 2026-10-27. Resizable BAR is off, which leaves the GPU idle
+  3.4-3.6 ms per step (21 % of a Qwen4 step). Neither was changed or measured with another setting.
+
+## Settings search on 2.14.0 (2026-12-29)
+
+**Qwen4: live since 2026-12-29:** `prefix-resume: nearest` on both, `busy-prefill-chunk: 1024` and `prefill-interleave: "auto:0.25"` on multi; 7 of 7 answers, 15 of 15 tasks, context unchanged.
+**Glimmer: live since 2026-12-29.** Saved chats are in `radiance/cache/` (mounted as `/cache` in `../llama-swap/config.yaml`). Through llama-swap: sum, tool call and picture passed on both
+presets, follow-ups 0.14-0.17 s, a chat survived an unload. Tools and logs: `projects/radiance-exp/tune2140/`. Old -> new.
+
+| Glimmer | multi | single |
+|---|---|---|
+| Follow-up, first token (24K / 15K chat) | 1.8-2.2 -> 0.13-0.44 s | 1.7-1.95 -> 0.12-0.38 s |
+| Longest pause of running chats, 4K / 30K prompt arriving | 2.04 -> 0.31 / 2.31 -> 0.35 s | one chat |
+| First token of that new prompt, 4K / 30K | 5.33 -> 5.48 / 47.7 -> 43.3 s | one chat |
+| ms per token, 320-token replies, 1 chat / 3 chats | 13.44 -> 11.85 / 6.14 -> 5.90 | 12.1 -> 12.0 |
+| First token after stop and start, chat saved | 0.25 s (reads all again without: 24.8 s) | 0.20 s (16.0 s) |
+| Engine load, new value with a saved chat to load | 15.9 -> 18.0 s | 13.2 -> 17.1 s |
+
+- **Settings:** both `prefix-resume: nearest`, `reply-snapshot: on`, `prefix-cache-mib: 1024`, `prefix-cache-save: /cache/<preset>.kv` (needs a writable `/cache` mount for uid 65532);
+  multi also `busy-prefill-chunk: 256`, `prefill-interleave: "auto:0.25"`, `draft-depth-stop: 0.35`. Both passed 7 of 7 answers and 15 of 15 tasks, context unchanged.
+- **Costs:** a file with chat content on disk (0.5-2.1 GB seen), stopping takes up to 9 s, a resumed turn is not bit-identical to a fresh one, running chats write less while a prompt is read.
+- **Qwen4 multi, 30K prompt arriving:** now 0.40 s pause, new chat's first token 9.96 s; `busy-prefill-chunk: 1024` + `auto:0.25`: 0.25 and 8.17 s (best); 512 + `auto:0.25`: 0.16 and 9.89 s.
+  4K prompt: 0.40 and 1.08 s; 1024: 0.24 and 1.03 s; 512: 0.15 and 1.30-1.36 s. `prefix-resume: nearest`: follow-ups 0.20-0.22 -> 0.12-0.24 s. Writing speed the same with all of them.
+- **Qwen4 chat saving costs context:** with `host-headroom-mib: 4096` and 7.4 GB available, multi drops from 531,888 to 354,492 shared tokens. At 8.4 GB it fits.
+- **RAM for Qwen4 multi with the 4 GB reserve:** 7.4 GB available gives 531,888 tokens, 6.4 GB and less 357,720. The owner wants to keep the 4 GB reserve.
+- **No gain:** Qwen4 `draft-depth-stop` 0.25, 0.40, 0.70 and minimum depth 3; Glimmer stop 0.20.
 
 ## Qwen4-35B-A3B, chat test (13K prompt)
 
@@ -109,8 +172,9 @@ Difference from bf16 over about 110,000 positions (`kt.py kld`). The format does
 
 ## Not tried yet
 
-- **Power limit** at the default 257 W (needs root): `echo 257000000 | sudo tee /sys/class/drm/card1/device/hwmon/hwmon*/power1_cap`, with no model loaded.
-- **Resizable BAR:** the engine reports it off as costing launch rate. The board is a B450M DS3H (BIOS F2) with a Ryzen 7 1800X; it may not be possible.
+- **Resizable BAR:** the board is a Gigabyte B450M DS3H on BIOS F2 (August 2018) with a Ryzen 7 1800X; the option needs BIOS F60 or later. A Qwen4 step has about 876 launches with a median gap of
+  3.6 us (Glimmer 947, 3.7 us). The engine's author measured 1.2-2.1 us on an R9700 with a large BAR. If this card got the same, a Qwen4 step would take 14.2-14.8 instead of 16.9 ms
+  (14-19 % faster) and a Glimmer step 36.8-37.5 instead of 39.2 ms (5-7 %). Estimated, not measured. `RADIANCE_AQL_HOST_CHAIN=1` is no way around it (much slower).
 - **`prefill-interleave`:** default `auto:0.25`. Higher = smoother replies during long prompts, slower reading of those prompts. A fixed 4 would be
   fewer steps than the default gives Glimmer.
 - A Radiance file with a bf16 n-gram table (the current file packs a 19 GiB one, about 8-bit), and Greek quality against the old Strata setup, which had a

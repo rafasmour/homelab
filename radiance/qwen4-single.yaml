@@ -10,7 +10,7 @@ models:
   qwen-4-35b-a3b-single:
     model: /m/qwen4-35b-a3b-iq3r-s-v4-df2-1215.rad
     tp: 1
-    max-model-len: 393216
+    max-model-len: 344064            # tested 2026-12-29; 393216 never loaded (0.35 GiB of VRAM too much)
     max-num-seqs: 1
     max-num-batched-tokens: 2048     # reads as fast as 4096 and leaves more room for context
     kv-cache-dtype: i6r              # nearly as accurate as i8, a third more context; the format does not change the speed
@@ -19,6 +19,7 @@ models:
     draft-depth: adaptive
     draft-depth-stop: 0.55
     mm-max-patches: 4096
-    vision-tower-placement: ram
+    vision-tower-placement: disk     # read from the file for each picture: 0.85 GB less RAM, pictures take a moment longer
     checkpoint-slots: 16
     checkpoint-draft-window: true    # follow-up messages restore the drafter's window instead of recomputing 2048 tokens; not measured yet
+    prefix-resume: nearest           # follow-ups resume at the nearest saved point, less to read again

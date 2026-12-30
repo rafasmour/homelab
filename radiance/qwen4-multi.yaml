@@ -20,7 +20,9 @@ models:
     draft-depth: adaptive
     draft-depth-stop: 0.55
     mm-max-patches: 4096
-    vision-tower-placement: ram
+    vision-tower-placement: disk     # read from the file for each picture: 0.85 GB less RAM, pictures take a moment longer
     checkpoint-slots: 16
-    prefill-interleave: "auto:0.5"   # other chats write for half (default a quarter) of each prompt chunk's time; not measured yet
+    busy-prefill-chunk: 1024         # new prompts are read in smaller pieces while others write: pause 0.40 -> 0.25 s
+    prefill-interleave: "auto:0.25"  # gives the new prompt more of the time: 30K prompt answered after 8.2 instead of 10 s
     checkpoint-draft-window: true    # follow-up messages restore the drafter's window instead of recomputing 2048 tokens; not measured yet
+    prefix-resume: nearest           # follow-ups resume at the nearest saved point, less to read again
