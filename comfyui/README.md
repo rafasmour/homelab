@@ -37,6 +37,8 @@ including tests. People in those places need separate permission from MiniMax
 `workflows/` is the UI's workflow folder (sidebar, Workflows). Each file has a note with its settings.
 
 - `minimax_h3_image_test`: text to image, 2048x2048, 6 steps.
+- `minimax_h3_tryon`: edits a picture, here putting the garment of one picture on the person of another; about 4 megapixels, 6 steps. The sample pictures
+  `data/input/tryon_*.png` come from [Comfy-Org/workflow_templates](https://github.com/Comfy-Org/workflow_templates) (MIT). Validated, not rendered yet (2026-12-29).
 - `minimax_h3_video_test`: text to video with sound, 864x480, 5 s, 8 steps with the turbo LoRA.
 
 Measured on the RX 7900 XT, with the models still on the SATA SSD and the default memory settings: image 79 s the first time, 49 s after that; video 194 s.

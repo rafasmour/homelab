@@ -239,4 +239,5 @@ databases/mariadb/
 !comfyui/download-models.sh
 !comfyui/workflows/
 !comfyui/workflows/minimax_h3_image_test.json
+!comfyui/workflows/minimax_h3_tryon.json
 !comfyui/workflows/minimax_h3_video_test.json
