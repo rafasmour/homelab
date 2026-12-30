@@ -13,8 +13,10 @@ services:
       - ./data:/prometheus
     secrets:
       - uptime_kuma_api_key
+      - llama_api_key
     networks:
       - webgateway
+      - llama-swap   # the Radiance engines are only on llama-swap's network
     labels:
       kuma.prometheus.docker.name: "prometheus"
       kuma.prometheus.docker.docker_host_name: local-docker-host
@@ -35,7 +37,12 @@ networks:
   webgateway:
     external: true
     name: webgateway
+  llama-swap:
+    external: true
+    name: llama-swap_backend
 
 secrets:
   uptime_kuma_api_key:
     environment: UPTIME_KUMA_API_KEY
+  llama_api_key:
+    environment: LLAMA_API_KEY

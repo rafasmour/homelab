@@ -38,6 +38,20 @@ services:
       - ./otel-collector-config.yml:/etc/otelcol-contrib/config.yml:ro
       - ./data:/var/lib/otelcol
       - "${DOCKER_LOG_ROOT:-/data/docker/containers}:/var/lib/docker/containers:ro"
+      # Hermes' own log files (filelog/hermes). Without create_host_path Docker
+      # would create the folders as root and break a fresh Hermes install.
+      - type: bind
+        source: ../hermes/data/logs
+        target: /hermes/logs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../hermes/data/profiles
+        target: /hermes/profiles
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - backend
       - webgateway

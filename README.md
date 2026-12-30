@@ -151,7 +151,7 @@ not running and has its own `README.md`. To restore it, move it back to
 Compose projects cannot enforce startup ordering across service folders. For a clean observability startup, launch:
 
 1. Loki and Node Exporter.
-2. Prometheus and OpenTelemetry Collector.
+2. Prometheus and OpenTelemetry Collector. Prometheus joins `llama-swap_backend`, so llama-swap must have been started once.
 3. Grafana.
 
 Temporary downstream failures are safe because the long-running containers restart automatically.

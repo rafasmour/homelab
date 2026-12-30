@@ -35,3 +35,36 @@ scrape_configs:
     static_configs:
       - targets:
           - pushgateway:9091
+
+  # CPU, RAM and GPU of this server. GPU values exist only while a model is
+  # loaded (llama-swap stops polling the idle card so it can power down).
+  - job_name: llama-swap
+    authorization:
+      credentials_file: /run/secrets/llama_api_key
+    static_configs:
+      - targets:
+          - llama-swap:8080
+
+  # Token speeds of the models. Scraped directly: through llama-swap's
+  # /upstream path a scrape would load the model. An unloaded model is a down
+  # target, so Grafana's "Monitoring target down" alert skips this job.
+  - job_name: radiance
+    authorization:
+      credentials_file: /run/secrets/llama_api_key
+    static_configs:
+      - targets:
+          - radiance-qwen4-multi:8000
+          - radiance-qwen4-single:8000
+          - radiance-glimmer-multi:8000
+          - radiance-glimmer-single:8000
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: radiance-(.+):8000
+        target_label: instance
+
+  # Health of the Hermes gateway (agents working, scheduled jobs). Hermes pushes
+  # it to the OpenTelemetry Collector, which serves it here.
+  - job_name: hermes
+    static_configs:
+      - targets:
+          - otel-collector:8889

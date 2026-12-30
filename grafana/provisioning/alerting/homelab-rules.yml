@@ -993,7 +993,7 @@ groups:
       datasourceUid: prometheus
       model:
         refId: A
-        expr: up
+        expr: up{job!="radiance"}   # models are down whenever they are unloaded
         instant: true
         range: false
         datasource:
@@ -1113,3 +1113,47 @@ groups:
       severity: warning
     annotations:
       summary: 'Hermes cron jobs failed repeatedly in the last hour ({{ humanize $values.A.Value }} log lines). See `docker logs hermes | grep cron.scheduler` and data/profiles/<profile>/cron/output/.'
+  # The main Hermes gateway sends its health every minute. The metric is gone
+  # 5 minutes after it stops, also when the gateway keeps restarting while its
+  # container stays up (it did for 21 hours on 2026-12-28).
+  - uid: hermes-gateway-down
+    title: Hermes gateway not running
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: absent(hermes_gateway_up == 1)
+        instant: true
+        range: false
+        datasource:
+          type: prometheus
+          uid: prometheus
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: 'The main Hermes gateway has sent no health data for about 10 minutes: it is stopped or keeps restarting, or the OpenTelemetry Collector is down. See `docker exec hermes hermes gateway status` and hermes/data/logs/agent.log.'

@@ -49,6 +49,87 @@ receivers:
           container.id: '`container_id`'
           container.image.name: '`image`'
 
+  # What the Hermes agents do, from each profile's agent.log. Only the lines
+  # named in the first operator are read, and each becomes a short
+  # "kind=... key=value" line: model, token counts, durations, tool and job
+  # names. Chat text, tool arguments and error messages never leave the file.
+  filelog/hermes:
+    include:
+      - /hermes/logs/agent.log
+      - /hermes/profiles/*/logs/agent.log
+    start_at: end
+    include_file_name: false
+    include_file_path: true
+    storage: file_storage
+    resource:
+      service.name: hermes-agents
+      service.instance.id: default   # the profile; replaced below
+    operators:
+      - type: filter
+        expr: >-
+          not (body matches "^[0-9-]{10} [0-9:,]{12} [A-Z]+ (\\[[^\\]]*\\] )?(agent\\.conversation_loop: API call #[0-9]+: model=[^ ]+ provider=[^ ]+ in=[0-9]|agent\\.conversation_loop: Turn ended: reason=|agent\\.tool_executor: (tool [^ ]+ completed|Tool [^ ]+ returned error) \\(|agent\\.chat_completion_helpers: Streaming failed before delivery: Error code: [0-9]|cron\\.scheduler: (Running job '[^']+' \\(ID|Job '[^']+' (completed successfully|failed)))")
+      - type: regex_parser
+        regex: '^(?P<time>[0-9-]{10} [0-9:,]{12}) '
+        timestamp:
+          parse_from: attributes.time
+          layout: '%Y-%m-%d %H:%M:%S,%L'
+          location: UTC
+      - type: regex_parser
+        if: 'attributes["log.file.path"] contains "/profiles/"'
+        parse_from: attributes["log.file.path"]
+        regex: '/profiles/(?P<profile>[^/]+)/'
+      - type: move
+        if: 'attributes.profile != nil'
+        from: attributes.profile
+        to: resource["service.instance.id"]
+      # One model call.
+      - type: regex_parser
+        if: 'body contains ": API call #"'
+        regex: 'model=(?P<model>\S+) provider=\S+ in=(?P<in>\d+) out=(?P<out>\d+) total=\d+ latency=(?P<seconds>[\d.]+)s(?: cache=(?P<cached>\d+)/)?'
+      - type: add
+        if: 'attributes.model != nil'
+        field: attributes.line
+        value: 'EXPR("kind=call model=" + attributes.model + " tokens_in=" + attributes.in + " tokens_cached=" + (attributes.cached in [nil, ""] ? "0" : attributes.cached) + " tokens_out=" + attributes.out + " seconds=" + attributes.seconds)'
+      # One answered (or interrupted) message.
+      - type: regex_parser
+        if: 'body contains ": Turn ended: reason="'
+        regex: 'reason=(?P<result>[a-z_]+)\S* .*?api_calls=(?P<calls>\d+)/'
+      - type: add
+        if: 'attributes.calls != nil'
+        field: attributes.line
+        value: 'EXPR("kind=turn result=" + attributes.result + " calls=" + attributes.calls)'
+      # One tool run.
+      - type: regex_parser
+        if: 'body contains " agent.tool_executor: "'
+        regex: ': [tT]ool (?P<tool>\S+) (?P<outcome>completed|returned error) \((?P<seconds>[\d.]+)s'
+      - type: add
+        if: 'attributes.tool != nil'
+        field: attributes.line
+        value: 'EXPR("kind=tool tool=" + attributes.tool + " status=" + (attributes.outcome == "completed" ? "ok" : "failed") + " seconds=" + attributes.seconds)'
+      # One failed model call.
+      - type: regex_parser
+        if: 'body contains ": Streaming failed before delivery: "'
+        regex: 'Error code: (?P<code>\d+)'
+      - type: add
+        if: 'attributes.code != nil'
+        field: attributes.line
+        value: 'EXPR("kind=error code=" + attributes.code)'
+      # One scheduled job: started, ok or failed.
+      - type: regex_parser
+        if: 'body contains " cron.scheduler: "'
+        regex: ': (?:Running job|Job) ''(?P<job>[^''"]+)''(?: (?P<outcome>completed successfully|failed))?'
+      - type: add
+        if: 'attributes.job != nil'
+        field: attributes.line
+        value: 'EXPR("kind=job job=\"" + attributes.job + "\" status=" + (attributes.outcome in [nil, ""] ? "started" : (attributes.outcome == "failed" ? "failed" : "ok")))'
+      - type: filter   # a line whose details did not parse
+        expr: 'attributes.line == nil'
+      - type: move
+        from: attributes.line
+        to: body
+      - type: remove
+        field: attributes
+
 processors:
   memory_limiter:
     check_interval: 1s
@@ -64,6 +145,11 @@ processors:
     timeout: 1s
 
 exporters:
+  # Health metrics that Hermes sends over OTLP, for Prometheus (job hermes).
+  # They disappear 5 minutes after Hermes stops sending them.
+  prometheus:
+    endpoint: 0.0.0.0:8889
+
   otlphttp/loki:
     endpoint: http://loki:3100/otlp
     compression: gzip
@@ -78,6 +164,10 @@ service:
   extensions: [docker_observer, file_storage, health_check]
   pipelines:
     logs:
-      receivers: [otlp, receiver_creator/docker]
+      receivers: [otlp, receiver_creator/docker, filelog/hermes]
       processors: [memory_limiter, resource/host, batch]
       exporters: [otlphttp/loki]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]

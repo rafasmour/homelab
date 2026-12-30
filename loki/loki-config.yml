@@ -27,6 +27,11 @@ limits_config:
   # Loki's native OTLP endpoint stores non-label OTel attributes as structured
   # metadata and rejects OTLP payloads when this is disabled.
   allow_structured_metadata: true
+  # Default 7 days. 30 lets older Hermes history be loaded (AI Agents dashboard).
+  reject_old_samples_max_age: 720h
+  # Default 1h. One piece per day keeps dashboards over weeks fast.
+  split_queries_by_interval: 24h
+  split_instant_metric_queries_by_interval: 24h
 
 schema_config:
   configs:

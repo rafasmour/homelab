@@ -1,0 +1,2698 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "What the Hermes agents did and every request the local models answered, from the logs in Loki.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "type": "link",
+      "title": "AI Models (live speed and GPU)",
+      "url": "/d/ai-models",
+      "icon": "dashboard",
+      "keepTime": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "includeVars": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "Hermes right now",
+      "collapsed": false,
+      "panels": [],
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Gateway",
+      "description": "The one process that runs every agent.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max(hermes_gateway_up) or vector(0)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Running",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "Stopped",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "Stopped",
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Agents working",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max(hermes_gateway_active_agents)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Background tasks",
+      "description": "Work that continues after an answer.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(hermes_gateway_background_work)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Connections with problems",
+      "description": "Phone, push and API connections that are not working.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum(hermes_platform_degraded)",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 3
+      }
+    },
+    {
+      "type": "row",
+      "title": "Hermes agents, selected time",
+      "collapsed": false,
+      "panels": [],
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Model calls",
+      "description": "Every step of an agent is one call.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Tokens read",
+      "description": "Prompt tokens, the cached part included.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_in [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 8,
+      "gridPos": {
+        "x": 3,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "From cache",
+      "description": "Share of the tokens read that the model did not have to compute again.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_cached [$__range])) / sum(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_in [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 9,
+      "gridPos": {
+        "x": 6,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Tokens written",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_out [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 10,
+      "gridPos": {
+        "x": 9,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Messages",
+      "description": "Messages and jobs an agent finished or was stopped in.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=turn \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 11,
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Tools run",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=tool \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 12,
+      "gridPos": {
+        "x": 15,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Failed calls",
+      "description": "Attempts the engine answered with an error, retries included.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=error \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 13,
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Job runs",
+      "description": "Scheduled jobs that started.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=job \" | logfmt | status=\"started\" | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 14,
+      "gridPos": {
+        "x": 21,
+        "y": 5,
+        "w": 3,
+        "h": 4
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Tokens read",
+      "description": "Prompt tokens per time slot. Cached tokens cost almost no time.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "interval": "15m",
+      "maxDataPoints": 90,
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_cached [$__auto]))",
+          "refId": "A",
+          "queryType": "range",
+          "legendFormat": "From cache"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_in [$__auto])) - sum(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_cached [$__auto]))",
+          "refId": "B",
+          "queryType": "range",
+          "legendFormat": "Computed"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": -1,
+            "barWidthFactor": 0.8,
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From cache"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Computed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "sum"
+          ],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none",
+          "hideZeros": true
+        }
+      },
+      "id": 15,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Tokens written",
+      "description": "Generated tokens per time slot.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "interval": "15m",
+      "maxDataPoints": 90,
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_out [$__auto]))",
+          "refId": "A",
+          "queryType": "range",
+          "legendFormat": "Written"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": -1,
+            "barWidthFactor": 0.8,
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Written"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "sum"
+          ],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none",
+          "hideZeros": true
+        }
+      },
+      "id": 16,
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "status-history",
+      "title": "Which agent worked when",
+      "description": "Model calls per time slot. An empty slot means no calls.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "interval": "30m",
+      "maxDataPoints": 84,
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (agent)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id [$__auto]))",
+          "refId": "A",
+          "queryType": "range",
+          "legendFormat": "{{agent}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1b64be",
+                "value": null
+              },
+              {
+                "color": "#338ced",
+                "value": 10
+              },
+              {
+                "color": "#84b9f3",
+                "value": 50
+              },
+              {
+                "color": "#cce3fd",
+                "value": 150
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 100,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "rowHeight": 0.8,
+        "colWidth": 0.95,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "id": 17,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 10
+      }
+    },
+    {
+      "type": "table",
+      "title": "By agent",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (agent)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (agent)(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_in [$__range]))",
+          "refId": "B",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (agent)(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_cached [$__range])) / sum by (agent)(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_in [$__range]))",
+          "refId": "C",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (agent)(sum_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap tokens_out [$__range]))",
+          "refId": "D",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "avg_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id | unwrap seconds [$__range]) by (agent)",
+          "refId": "E",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (agent)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=tool \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "F",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (agent)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=error \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "G",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "exclude": {
+              "names": [
+                "Time"
+              ]
+            }
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "agent": "Agent",
+              "Value #A": "Calls",
+              "Value #B": "Tokens read",
+              "Value #C": "Cached",
+              "Value #D": "Tokens written",
+              "Value #E": "Time per call",
+              "Value #F": "Tools run",
+              "Value #G": "Failed calls"
+            },
+            "indexByName": {
+              "agent": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6,
+              "Value #G": 7
+            },
+            "excludeByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "-",
+          "custom": {
+            "align": "auto",
+            "minWidth": 75,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cached"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time per call"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Agent"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Tokens read",
+            "desc": true
+          }
+        ]
+      },
+      "id": 18,
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 15,
+        "h": 11
+      }
+    },
+    {
+      "type": "table",
+      "title": "Tools",
+      "description": "What the agents used. Failed: the tool returned an error, for example a command with a non-zero exit.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (tool)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=tool \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (tool)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=tool \" | logfmt | status=\"failed\" | label_format agent=service_instance_id [$__range]))",
+          "refId": "B",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "avg_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=tool \" | logfmt | label_format agent=service_instance_id | unwrap seconds [$__range]) by (tool)",
+          "refId": "C",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "exclude": {
+              "names": [
+                "Time"
+              ]
+            }
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "tool": "Tool",
+              "Value #A": "Runs",
+              "Value #B": "Failed",
+              "Value #C": "Average time"
+            },
+            "indexByName": {
+              "tool": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "excludeByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "-",
+          "custom": {
+            "align": "auto",
+            "minWidth": 75,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Runs"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Runs",
+            "desc": true
+          }
+        ]
+      },
+      "id": 19,
+      "gridPos": {
+        "x": 15,
+        "y": 27,
+        "w": 9,
+        "h": 11
+      }
+    },
+    {
+      "type": "table",
+      "title": "Scheduled jobs",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (job, agent)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=job \" | logfmt | status=\"started\" | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (job, agent)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=job \" | logfmt | status=\"ok\" | label_format agent=service_instance_id [$__range]))",
+          "refId": "B",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (job, agent)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=job \" | logfmt | status=\"failed\" | label_format agent=service_instance_id [$__range]))",
+          "refId": "C",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "exclude": {
+              "names": [
+                "Time"
+              ]
+            }
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "job": "Job",
+              "agent": "Agent",
+              "Value #A": "Started",
+              "Value #B": "Finished",
+              "Value #C": "Failed"
+            },
+            "indexByName": {
+              "job": 0,
+              "agent": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4
+            },
+            "excludeByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "-",
+          "custom": {
+            "align": "auto",
+            "minWidth": 75,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Finished"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Started",
+            "desc": true
+          }
+        ]
+      },
+      "id": 20,
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "table",
+      "title": "How messages ended",
+      "description": "text_response is a normal answer.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (result)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=turn \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "exclude": {
+              "names": [
+                "Time"
+              ]
+            }
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "result": "Result",
+              "Value #A": "Messages"
+            },
+            "indexByName": {
+              "result": 0,
+              "Value #A": 1
+            },
+            "excludeByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "-",
+          "custom": {
+            "align": "auto",
+            "minWidth": 75,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Messages"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Messages",
+            "desc": true
+          }
+        ]
+      },
+      "id": 21,
+      "gridPos": {
+        "x": 12,
+        "y": 38,
+        "w": 7,
+        "h": 8
+      }
+    },
+    {
+      "type": "table",
+      "title": "Failed model calls",
+      "description": "503: the model was loading or busy. 500: the engine stopped. 400: the request was refused, for example too long.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (code)(count_over_time({service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=error \" | logfmt | label_format agent=service_instance_id [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "exclude": {
+              "names": [
+                "Time"
+              ]
+            }
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "code": "Error",
+              "Value #A": "Calls"
+            },
+            "indexByName": {
+              "code": 0,
+              "Value #A": 1
+            },
+            "excludeByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "-",
+          "custom": {
+            "align": "auto",
+            "minWidth": 75,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Calls",
+            "desc": true
+          }
+        ]
+      },
+      "id": 22,
+      "gridPos": {
+        "x": 19,
+        "y": 38,
+        "w": 5,
+        "h": 8
+      }
+    },
+    {
+      "type": "table",
+      "title": "Latest model calls by agents",
+      "description": "The newest 500 in the selected time.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "{service_name=\"hermes-agents\", service_instance_id=~\"$agent\"} |= \"kind=call \" | logfmt | label_format agent=service_instance_id",
+          "refId": "A",
+          "queryType": "range",
+          "legendFormat": "",
+          "maxLines": 500,
+          "direction": "backward"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": true,
+            "keepTime": true
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "tokens_in",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "tokens_cached",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "tokens_out",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "seconds",
+                "destinationType": "number"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "Time": true,
+              "agent": true,
+              "model": true,
+              "tokens_in": true,
+              "tokens_cached": true,
+              "tokens_out": true,
+              "seconds": true
+            },
+            "excludeByName": {},
+            "renameByName": {
+              "agent": "Agent",
+              "model": "Model",
+              "tokens_in": "Tokens read",
+              "tokens_cached": "From cache",
+              "tokens_out": "Tokens written",
+              "seconds": "Time taken"
+            },
+            "indexByName": {
+              "Time": 0,
+              "agent": 1,
+              "model": 2,
+              "tokens_in": 3,
+              "tokens_cached": 4,
+              "tokens_out": 5,
+              "seconds": 6
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time taken"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "id": 23,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 11
+      }
+    },
+    {
+      "type": "row",
+      "title": "Everything on the GPU: agents, Open WebUI, n8n and other apps",
+      "collapsed": false,
+      "panels": [],
+      "id": 24,
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Tokens written, by engine",
+      "description": "Every request, whichever app sent it. Radiance replaced Strata, which replaced llama.cpp.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "interval": "15m",
+      "maxDataPoints": 90,
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({container_name=~\"radiance-(qwen4|glimmer)-.+\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" | unwrap gen | __error__=\"\" [$__auto]))",
+          "refId": "A",
+          "queryType": "range",
+          "legendFormat": "Radiance"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({container_name=~\"strata-qwen4.*\"} |= \"[strata] done:\" | regexp \"done: (?P<gen>[0-9]+) tokens in [0-9.]+ s .(?P<tps>[0-9.]+) tok/s\" | unwrap gen | __error__=\"\" [$__auto]))",
+          "refId": "B",
+          "queryType": "range",
+          "legendFormat": "Strata"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum_over_time({container_name=~\"llama-server|llama-classifier\"} |= \" eval time =\" != \"prompt eval\" | regexp \"/ +(?P<gen>[0-9]+) tokens .*, +(?P<tps>[0-9.]+) tokens per second\" | unwrap gen | __error__=\"\" [$__auto]))",
+          "refId": "C",
+          "queryType": "range",
+          "legendFormat": "llama.cpp"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum by (container_name)(sum_over_time({container_name=~\"strata-bench-radiance|radiance-(exp|probe)\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" | unwrap gen | __error__=\"\" [$__auto])) or sum by (container_name)(sum_over_time({container_name=~\"strata-bench|strata-bench-0.*|strata-exp|strata-build.*\"} |= \"[strata] done:\" | regexp \"done: (?P<gen>[0-9]+) tokens in [0-9.]+ s .(?P<tps>[0-9.]+) tok/s\" | unwrap gen | __error__=\"\" [$__auto])) or sum by (container_name)(sum_over_time({container_name=~\"llama-exp\"} |= \" eval time =\" != \"prompt eval\" | regexp \"/ +(?P<gen>[0-9]+) tokens .*, +(?P<tps>[0-9.]+) tokens per second\" | unwrap gen | __error__=\"\" [$__auto])))",
+          "refId": "D",
+          "queryType": "range",
+          "legendFormat": "Benchmarks and tests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": -1,
+            "barWidthFactor": 0.8,
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Radiance"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Strata"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "llama.cpp"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Benchmarks and tests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d28e05"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "sum"
+          ],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none",
+          "hideZeros": true
+        }
+      },
+      "id": 25,
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Requests, by engine",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "interval": "15m",
+      "maxDataPoints": 90,
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({container_name=~\"radiance-(qwen4|glimmer)-.+\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" [$__auto]))",
+          "refId": "A",
+          "queryType": "range",
+          "legendFormat": "Radiance"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({container_name=~\"strata-qwen4.*\"} |= \"[strata] done:\" | regexp \"done: (?P<gen>[0-9]+) tokens in [0-9.]+ s .(?P<tps>[0-9.]+) tok/s\" [$__auto]))",
+          "refId": "B",
+          "queryType": "range",
+          "legendFormat": "Strata"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({container_name=~\"llama-server|llama-classifier\"} |= \" eval time =\" != \"prompt eval\" | regexp \"/ +(?P<gen>[0-9]+) tokens .*, +(?P<tps>[0-9.]+) tokens per second\" [$__auto]))",
+          "refId": "C",
+          "queryType": "range",
+          "legendFormat": "llama.cpp"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(sum by (container_name)(count_over_time({container_name=~\"strata-bench-radiance|radiance-(exp|probe)\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" [$__auto])) or sum by (container_name)(count_over_time({container_name=~\"strata-bench|strata-bench-0.*|strata-exp|strata-build.*\"} |= \"[strata] done:\" | regexp \"done: (?P<gen>[0-9]+) tokens in [0-9.]+ s .(?P<tps>[0-9.]+) tok/s\" [$__auto])) or sum by (container_name)(count_over_time({container_name=~\"llama-exp\"} |= \" eval time =\" != \"prompt eval\" | regexp \"/ +(?P<gen>[0-9]+) tokens .*, +(?P<tps>[0-9.]+) tokens per second\" [$__auto])))",
+          "refId": "D",
+          "queryType": "range",
+          "legendFormat": "Benchmarks and tests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": -1,
+            "barWidthFactor": 0.8,
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Radiance"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Strata"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "llama.cpp"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Benchmarks and tests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d28e05"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "sum"
+          ],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none",
+          "hideZeros": true
+        }
+      },
+      "id": 26,
+      "gridPos": {
+        "x": 12,
+        "y": 58,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "table",
+      "title": "By engine",
+      "description": "Speed: median, answers of more than 50 tokens. Strata did not log the tokens it read; llama.cpp logged only the part not taken from its cache.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (container_name)(count_over_time({container_name=~\"radiance-(qwen4|glimmer)-.+|strata-bench-radiance|radiance-(exp|probe)\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" [$__range])) or sum by (container_name)(count_over_time({container_name=~\"strata-qwen4.*|strata-bench|strata-bench-0.*|strata-exp|strata-build.*\"} |= \"[strata] done:\" | regexp \"done: (?P<gen>[0-9]+) tokens in [0-9.]+ s .(?P<tps>[0-9.]+) tok/s\" [$__range])) or sum by (container_name)(count_over_time({container_name=~\"llama-server|llama-classifier|llama-exp\"} |= \" eval time =\" != \"prompt eval\" | regexp \"/ +(?P<gen>[0-9]+) tokens .*, +(?P<tps>[0-9.]+) tokens per second\" [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (container_name)(sum_over_time({container_name=~\"radiance-(qwen4|glimmer)-.+|strata-bench-radiance|radiance-(exp|probe)\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" | unwrap prompt | __error__=\"\" [$__range])) or sum by (container_name)(sum_over_time({container_name=~\"llama-server|llama-classifier|llama-exp\"} |= \"prompt eval time =\" | regexp \"/ +(?P<prompt>[0-9]+) tokens\" | unwrap prompt | __error__=\"\" [$__range]))",
+          "refId": "B",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (container_name)(sum_over_time({container_name=~\"radiance-(qwen4|glimmer)-.+|strata-bench-radiance|radiance-(exp|probe)\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" | unwrap gen | __error__=\"\" [$__range])) or sum by (container_name)(sum_over_time({container_name=~\"strata-qwen4.*|strata-bench|strata-bench-0.*|strata-exp|strata-build.*\"} |= \"[strata] done:\" | regexp \"done: (?P<gen>[0-9]+) tokens in [0-9.]+ s .(?P<tps>[0-9.]+) tok/s\" | unwrap gen | __error__=\"\" [$__range])) or sum by (container_name)(sum_over_time({container_name=~\"llama-server|llama-classifier|llama-exp\"} |= \" eval time =\" != \"prompt eval\" | regexp \"/ +(?P<gen>[0-9]+) tokens .*, +(?P<tps>[0-9.]+) tokens per second\" | unwrap gen | __error__=\"\" [$__range]))",
+          "refId": "C",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.5, {container_name=~\"radiance-(qwen4|glimmer)-.+|strata-bench-radiance|radiance-(exp|probe)\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" | gen > 50 | unwrap tps | __error__=\"\" [$__range]) by (container_name) or quantile_over_time(0.5, {container_name=~\"strata-qwen4.*|strata-bench|strata-bench-0.*|strata-exp|strata-build.*\"} |= \"[strata] done:\" | regexp \"done: (?P<gen>[0-9]+) tokens in [0-9.]+ s .(?P<tps>[0-9.]+) tok/s\" | gen > 50 | unwrap tps | __error__=\"\" [$__range]) by (container_name) or quantile_over_time(0.5, {container_name=~\"llama-server|llama-classifier|llama-exp\"} |= \" eval time =\" != \"prompt eval\" | regexp \"/ +(?P<gen>[0-9]+) tokens .*, +(?P<tps>[0-9.]+) tokens per second\" | gen > 50 | unwrap tps | __error__=\"\" [$__range]) by (container_name)",
+          "refId": "D",
+          "queryType": "instant",
+          "legendFormat": ""
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.5, {container_name=~\"radiance-(qwen4|glimmer)-.+|strata-bench-radiance|radiance-(exp|probe)\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" | unwrap ttft | __error__=\"\" [$__range]) by (container_name)",
+          "refId": "E",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "exclude": {
+              "names": [
+                "Time"
+              ]
+            }
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "container_name": "Engine container",
+              "Value #A": "Requests",
+              "Value #B": "Tokens read",
+              "Value #C": "Tokens written",
+              "Value #D": "Speed",
+              "Value #E": "First token"
+            },
+            "indexByName": {
+              "container_name": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5
+            },
+            "excludeByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "-",
+          "custom": {
+            "align": "auto",
+            "minWidth": 75,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Speed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First token"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Engine container"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Tokens written",
+            "desc": true
+          }
+        ]
+      },
+      "id": 27,
+      "gridPos": {
+        "x": 0,
+        "y": 66,
+        "w": 15,
+        "h": 9
+      }
+    },
+    {
+      "type": "table",
+      "title": "Model starts",
+      "description": "How often llama-swap started each model. Each start takes about a minute.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (model)(count_over_time({container_name=\"llama-swap\"} |= \"Health check passed\" | regexp \"<(?P<model>[^>]+)>\" [$__range]))",
+          "refId": "A",
+          "queryType": "instant",
+          "legendFormat": ""
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "exclude": {
+              "names": [
+                "Time"
+              ]
+            }
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "model": "Model",
+              "Value #A": "Starts"
+            },
+            "indexByName": {
+              "model": 0,
+              "Value #A": 1
+            },
+            "excludeByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "-",
+          "custom": {
+            "align": "auto",
+            "minWidth": 75,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Starts"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Starts",
+            "desc": true
+          }
+        ]
+      },
+      "id": 28,
+      "gridPos": {
+        "x": 15,
+        "y": 66,
+        "w": 9,
+        "h": 9
+      }
+    },
+    {
+      "type": "table",
+      "title": "Latest requests on Radiance",
+      "description": "The newest 500 in the selected time, from every app.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "{container_name=~\"radiance-(qwen4|glimmer)-.+|strata-bench-radiance|radiance-(exp|probe)\"} |= \" done from \" | pattern \"<_> done from <_> finish=<finish> prompt=<prompt> (cache <cached>) gen=<gen> reason=<_> ttft=<ttft>s <tps> tok/s <seconds>s\" | label_format engine=container_name",
+          "refId": "A",
+          "queryType": "range",
+          "legendFormat": "",
+          "maxLines": 500,
+          "direction": "backward"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": true,
+            "keepTime": true
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "prompt",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "cached",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "gen",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "tps",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "ttft",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "seconds",
+                "destinationType": "number"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "Time": true,
+              "engine": true,
+              "prompt": true,
+              "cached": true,
+              "gen": true,
+              "tps": true,
+              "ttft": true,
+              "seconds": true,
+              "finish": true
+            },
+            "excludeByName": {},
+            "renameByName": {
+              "engine": "Engine container",
+              "prompt": "Tokens read",
+              "cached": "From cache",
+              "gen": "Tokens written",
+              "tps": "Speed",
+              "ttft": "First token",
+              "seconds": "Time taken",
+              "finish": "Ended by"
+            },
+            "indexByName": {
+              "Time": 0,
+              "engine": 1,
+              "prompt": 2,
+              "cached": 3,
+              "gen": 4,
+              "tps": 5,
+              "ttft": 6,
+              "seconds": 7,
+              "finish": 8
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Speed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: tok/s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First token"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time taken"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "id": 29,
+      "gridPos": {
+        "x": 0,
+        "y": 75,
+        "w": 24,
+        "h": 11
+      }
+    }
+  ],
+  "refresh": "5m",
+  "schemaVersion": 41,
+  "tags": [
+    "ai",
+    "hermes",
+    "homelab"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "agent",
+        "label": "Agent",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": {
+          "label": "service_instance_id",
+          "refId": "agent",
+          "stream": "{service_name=\"hermes-agents\"}",
+          "type": 1
+        },
+        "definition": "",
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".+",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 2,
+        "sort": 1,
+        "options": [],
+        "hide": 0,
+        "regex": ""
+      }
+    ]
+  },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "AI Agents",
+  "uid": "ai-agents",
+  "version": 1
+}

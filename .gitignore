@@ -128,6 +128,8 @@ wger/static/
 !grafana/provisioning/dashboards/
 !grafana/provisioning/dashboards/provider.yml
 !grafana/provisioning/dashboards/container-health.json
+!grafana/provisioning/dashboards/ai-models.json
+!grafana/provisioning/dashboards/ai-agents.json
 !grafana/provisioning/alerting/
 !grafana/provisioning/alerting/notifications.yml
 !grafana/provisioning/alerting/homelab-rules.yml
